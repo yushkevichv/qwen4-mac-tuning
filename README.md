@@ -99,15 +99,17 @@ After starting any engine from [`run_recipes.sh`](run_recipes.sh), send **two co
 
 ---
 
-## Community Configs (Updated from Video Comments)
+## Community Configs (Updated from Reader Benchmarks)
 
-Drop your Mac model, RAM, engine, quant/format, and measured `tok/s` (ideally with context and output length) in the YouTube comments — the most popular verified setups will be added here.
+Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (ideally with context length, output length, and a quality check) in the YouTube comments — verified setups will be added here.
 
-| Mac / Chip | RAM | Engine & Version | Model / Format | Context | Speed (TTFT / Decode) | Memory (`phys_footprint`) | Source |
+| Hardware / Chip | RAM / VRAM | Engine & Version | Model / Quant | Context | Speed (TTFT / Decode) | Memory | Source & Caveats |
 |---|---:|---|---|---|---|---|---|
-| MacBook Pro M5 Pro | `48 GiB` | `trymirai/uzu 0.7.11` | `Mirai-M` 4-bit (`Apache-2.0`) | `2K–120K` (`2,048` tok) | `0.6–39.6 s` / `130–138 tok/s` | `22.0–23.0 GiB` | Author bench (`2026-12-08`) |
-| MacBook Pro M5 Pro | `48 GiB` | `Splash 1.7.6` | `UD-Q4_K_M` + DFlash2 (`int8`) | `2K–120K` (`2,048` tok) | `0.75–71.3 s` / `108–112 tok/s` | `25.0 GiB` | Author bench (`2026-12-08`) |
-| MacBook Pro M5 Pro | `48 GiB` | `Ollama 0.40.21` | `qwen4:latest` (`nvfp4`) | `2K–32K` (`ctx=40K`) | `2.15–23.6 s` / `57 tok/s` | `26.0–28.0 GiB` | Author bench (`2026-12-08`) |
+| MacBook Pro M5 Pro | `48 GiB` | `trymirai/uzu 0.7.11` | `Mirai-M` 4-bit (`Apache-2.0`) | `2K–120K` (`2,048` tok) | `0.6–39.6 s` / `130–138 tok/s` | `22.0–23.0 GiB` `phys_footprint` | Author bench (`2026-12-08`, `N=5`) |
+| MacBook Pro M5 Pro | `48 GiB` | `Splash 1.7.6` | `UD-Q4_K_M` + DFlash2 (`int8`) | `2K–120K` (`2,048` tok) | `0.75–71.3 s` / `108–112 tok/s` | `25.0 GiB` `phys_footprint` | Author bench (`2026-12-08`, `N=5`) |
+| MacBook Pro M5 Pro | `48 GiB` | `Ollama 0.40.21` | `qwen4:latest` (`nvfp4`) | `2K–32K` (`ctx=40K`) | `2.15–23.6 s` / `57 tok/s` | `26.0–28.0 GiB` `phys_footprint` | Author bench (`2026-12-08`, `N=5`) |
+| NVIDIA RTX 4070 Ti (headless) | `12 GiB` VRAM | `llama.cpp` (`q8_0` KV, FA, `draft-mtp` `d=2`) | `Q5_K_M` | `49K` / `262K` | `10.8K` prefill `26.2→29.4 s` / `35.5→41.3` (`49K`), `31.7→36.5 tok/s` (`262K`, `+15–16%`) | `11.0–11.2 GiB` VRAM peak | Community (`2026-12-10`, `N=5`, `100/100` code checks PASS) |
+| NVIDIA RTX 4070 Ti (headless) | `12 GiB` VRAM | `Strata` CUDA vs `Ollama` | `UD-IQ4_XS` vs `Q5_K_M` | Short (`N=5`) + `110K` log (`N=1`) | `110K` TTFT **`336.2 s → 19.4 s`** (`17.3×`); short decode **`36.8 → 166.1 tok/s`** (`4.5×`) | `12 GiB` VRAM | Community (`2026-12-10`); **quant caveat:** `3/3` log needles on both, but `Strata UD-IQ4_XS` `4/5` & `15/18` (`7.1 s`) vs `Ollama Q5_K_M` `5/5` & `18/18` (`45.4 s`) on coding tasks |
 | *Your setup* | *...* | *...* | *...* | *...* | *...* | *...* | *From comments* |
 
 ---
@@ -132,6 +134,8 @@ Drop your Mac model, RAM, engine, quant/format, and measured `tok/s` (ideally wi
 
 ## Changelog
 
+- **`2026-12-10` — v1.2 (First community NVIDIA GPU benchmarks):**
+  - Added verified community benchmarks on headless `NVIDIA RTX 4070 Ti (12 GiB VRAM)`: `llama.cpp` (`Q5_K_M`, `q8_0` KV, `draft=2`, `+15–16%` up to `262K` context, `100/100` code checks) and `Strata` CUDA (`UD-IQ4_XS`) vs `Ollama` (`Q5_K_M`) showing a `4.5×` decode speedup (`36.8 → 166.1 tok/s`) and `17.3×` faster `110K` prefill (`336.2 s → 19.4 s`) alongside the honest quality trade-off of `UD-IQ4_XS` (`15/18` vs `18/18`).
 - **`2026-12-09` — v1.1 (Bilingual EN/RU edition):**
   - Added full English documentation at repo root (`README.md`, `benchmarks/summary_tables.md`, `run_recipes.txt`, `text_repair_recipe.txt`) alongside complete Russian versions (`*.ru.*`) with one-click language switchers.
 - **`2026-12-09` — v1.0 (Episode B1 initial release):**
