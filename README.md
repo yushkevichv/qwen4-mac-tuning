@@ -109,7 +109,7 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 | MacBook Pro M5 Pro | `48 GiB` | `Splash 1.7.6` | `UD-Q4_K_M` + DFlash2 (`int8`) | `2K–120K` (`2,048` tok) | `0.75–71.3 s` / `108–112 tok/s` | `25.0 GiB` `phys_footprint` | Author bench (`2026-12-08`, `N=5`) |
 | MacBook Pro M5 Pro | `48 GiB` | `Ollama 0.40.21` | `qwen4:latest` (`nvfp4`) | `2K–32K` (`ctx=40K`) | `2.15–23.6 s` / `57 tok/s` | `26.0–28.0 GiB` `phys_footprint` | Author bench (`2026-12-08`, `N=5`) |
 | NVIDIA RTX 4070 Ti (headless) | `12 GiB` VRAM | `llama.cpp` (`q8_0` KV, FA, `draft-mtp` `d=2`) | `Q5_K_M` | `49K` / `262K` | `10.8K` prefill `26.2→29.4 s` / `35.5→41.3` (`49K`), `31.7→36.5 tok/s` (`262K`, `+15–16%`) | `11.0–11.2 GiB` VRAM peak | Community (`2026-12-10`, `N=5`, `100/100` code checks PASS) |
-| NVIDIA RTX 4070 Ti (headless) | `12 GiB` VRAM | `Strata` CUDA vs `Ollama` | `UD-IQ4_XS` vs `Q5_K_M` | Short (`N=5`) + `110K` log (`N=1`) | `110K` TTFT **`336.2 s → 19.4 s`** (`17.3×`); short decode **`36.8 → 166.1 tok/s`** (`4.5×`) | `12 GiB` VRAM | Community (`2026-12-10`); **quant caveat:** `3/3` log needles on both, but `Strata UD-IQ4_XS` `4/5` & `15/18` (`7.1 s`) vs `Ollama Q5_K_M` `5/5` & `18/18` (`45.4 s`) on coding tasks |
+| NVIDIA RTX 4070 Ti (headless) | `12 GiB` VRAM | `Strata` CUDA vs `Ollama` (`Q4` / `Q5` / `UD-IQ4_XS`) | `UD-IQ4_XS`, `Q4`, `Q5` | Short (`N=5`), `110K` log (`N=1`), async-cache (`18` tests) | `110K` TTFT **`336.2 s → 19.4 s`** (`17.3×`); short decode **`36.8 → 166.1 tok/s`** (`4.5×`); async-cache w/ `thinking=high` (`max_tokens=8192`): `Strata` **`18/18`** (`44.6 s` `IQ4_XS`, `108.1 s` `Q4`, `130.1 s` `Q5`) vs `Ollama` `0/18 → 17/18` (`182.6–247.2 s`, timed out on 1st pass); `Q5 off`: `Strata` `18/18` (`24.3 s`) vs `Ollama` `18/18` (`43.6 s`) | `12 GiB` VRAM (+ all 8 CPU cores utilized in `Strata` vs ~1.5 in `Ollama`) | Community (`2026-12-10`); `max_tokens=4096` truncated `thinking=high` replies (`7,484` tok total), and `xhigh` (`17/18`) did not beat `high` (`18/18`) |
 | *Your setup* | *...* | *...* | *...* | *...* | *...* | *...* | *From comments* |
 
 ---
@@ -134,6 +134,8 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 
 ## Changelog
 
+- **`2026-12-10` — v1.3 (RTX 4070 Ti follow-up: `thinking=high` + `max_tokens=8192` & same-quant `Q4`/`Q5` matrix):**
+  - Updated the community `RTX 4070 Ti 12 GiB` `Strata` vs `Ollama` entry with follow-up controlled runs: once `thinking=high` and `max_tokens=8192` were enabled (initial `15/18` was caused by `thinking=off` / `4096`-token truncation on a `7,484`-token reply), `Strata` passed **`18/18`** on `UD-IQ4_XS` (`44.6 s`), `Q4` (`108.1 s`), and `Q5` (`130.1 s`) — roughly `~2×` faster than `Ollama` on matching quants (`182.6–247.2 s`, `0/18 → 17/18`) while utilizing all 8 CPU cores for offloaded weights. `xhigh` (`17/18`) again did not beat `high` (`18/18`).
 - **`2026-12-10` — v1.2 (First community NVIDIA GPU benchmarks):**
   - Added verified community benchmarks on headless `NVIDIA RTX 4070 Ti (12 GiB VRAM)`: `llama.cpp` (`Q5_K_M`, `q8_0` KV, `draft=2`, `+15–16%` up to `262K` context, `100/100` code checks) and `Strata` CUDA (`UD-IQ4_XS`) vs `Ollama` (`Q5_K_M`) showing a `4.5×` decode speedup (`36.8 → 166.1 tok/s`) and `17.3×` faster `110K` prefill (`336.2 s → 19.4 s`) alongside the honest quality trade-off of `UD-IQ4_XS` (`15/18` vs `18/18`).
 - **`2026-12-09` — v1.1 (Bilingual EN/RU edition):**
