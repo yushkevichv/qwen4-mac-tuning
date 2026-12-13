@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# Verified launch recipes for Qwen4-35B-A3B on Apple Silicon (tested 2026-12-09).
+# Verified launch recipes for Qwen4-35B-A3B on Apple Silicon (updated 2026-12-10).
 # Run ONE engine at a time (default bind: 127.0.0.1:18437).
 #
 # Usage:
-#   UZU_MODEL_DIR="<path/to/uzu>" ./run_recipes.sh uzu
+#   UZU_MODEL_DIR="<path/to/uzu-0.21.0>" ./run_recipes.sh uzu
 #   ./run_recipes.sh splash
+#   ./run_recipes.sh omlx
 #   LLAMA_MODEL_GGUF="<path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf>" ./run_recipes.sh llama
 #   ./run_recipes.sh ollama
 #
 # Optional env overrides:
 #   HOST=127.0.0.1  PORT=18437
-#   SPLASH_OFFLINE=1 (set 0 on first run to download weights)
+#   UZU_VERBOSE_LOG=1 (adds --verbose-file-log for $XDG_CACHE_HOME/mirai/server/logs/*.log)
+#   SPLASH_KV_FORMAT=int8 (or nvfp4)  SPLASH_OFFLINE=1 (set 0 on first run to download weights)
 #   SPLASH_LANGUAGE_ONLY=1 (set 0 to enable Vision mmproj-BF16)
+#   OMLX_MEMORY_GUARD_GB=28
 #   LLAMA_CTX=70000  LLAMA_KV_TYPE=f16 (use q8_0 for 120K context)  LLAMA_DRAFT_MAX=2
 #   OLLAMA_CTX=40000
 
@@ -23,11 +26,12 @@ PORT="${PORT:-18437}"
 
 usage() {
   cat <<'EOF'
-Usage: ./run_recipes.sh <uzu|splash|llama|ollama>
+Usage: ./run_recipes.sh <uzu|splash|omlx|llama|ollama>
 
 Examples:
-  UZU_MODEL_DIR="<path/to/uzu>" ./run_recipes.sh uzu
+  UZU_MODEL_DIR="<path/to/uzu-0.21.0>" ./run_recipes.sh uzu
   ./run_recipes.sh splash
+  ./run_recipes.sh omlx
   LLAMA_MODEL_GGUF="<path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf>" ./run_recipes.sh llama
   LLAMA_CTX=128000 LLAMA_KV_TYPE=q8_0 LLAMA_MODEL_GGUF="<path/to/model.gguf>" ./run_recipes.sh llama
   ./run_recipes.sh ollama
@@ -37,22 +41,29 @@ EOF
 case "$ENGINE" in
   uzu)
     UZU_BIN="${UZU_BIN:-mirai-aarch64-apple-darwin}"
-    UZU_MODEL_DIR="${UZU_MODEL_DIR:-<path/to/uzu>}"
-    if [[ "$UZU_MODEL_DIR" == "<path/to/uzu>" ]]; then
-      echo "Error: set UZU_MODEL_DIR to your local Mirai-M weights directory." >&2
+    UZU_MODEL_DIR="${UZU_MODEL_DIR:-<path/to/uzu-0.21.0>}"
+    UZU_VERBOSE_LOG="${UZU_VERBOSE_LOG:-1}"
+    if [[ "$UZU_MODEL_DIR" == "<path/to/uzu-0.21.0>" || "$UZU_MODEL_DIR" == "<path/to/uzu>" ]]; then
+      echo "Error: set UZU_MODEL_DIR to your local Mirai-M 0.21.0 weights directory." >&2
       usage >&2
       exit 1
+    fi
+    UZU_EXTRA_ARGS=()
+    if [[ "$UZU_VERBOSE_LOG" == "1" ]]; then
+      UZU_EXTRA_ARGS+=(--verbose-file-log)
     fi
     exec "$UZU_BIN" server \
       --model "$UZU_MODEL_DIR" \
       --host "$HOST" \
       --port "$PORT" \
-      --prefix-cache
+      --prefix-cache \
+      "${UZU_EXTRA_ARGS[@]}"
     ;;
 
   splash)
     SPLASH_BIN="${SPLASH_BIN:-splash}"
     SPLASH_MODEL="${SPLASH_MODEL:-unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M}"
+    SPLASH_KV_FORMAT="${SPLASH_KV_FORMAT:-int8}"
     SPLASH_OFFLINE="${SPLASH_OFFLINE:-1}"
     SPLASH_LANGUAGE_ONLY="${SPLASH_LANGUAGE_ONLY:-1}"
     EXTRA_ARGS=()
@@ -71,11 +82,22 @@ case "$ENGINE" in
       --max-context 160K \
       --max-cache-disk 8G \
       --max-concurrent-requests 1 \
-      --kv-format int8 \
+      --kv-format "$SPLASH_KV_FORMAT" \
       --state-format fp32 \
       --verify-rows all \
       --no-webui \
       --request-timeout 300
+    ;;
+
+  omlx)
+    OMLX_BIN="${OMLX_BIN:-omlx}"
+    OMLX_MEMORY_GUARD_GB="${OMLX_MEMORY_GUARD_GB:-28}"
+    # Configure Qwen4-35B-A3B-oQ4e-mtp in ~/.omlx/model_settings.json with:
+    #   qwen4_ple_ssd_offload=true, dflash_enabled=true, dflash_draft_model=<RadixArk/Qwen4-35B-A3B-Dflash2>
+    exec "$OMLX_BIN" serve \
+      --headless \
+      --memory-guard-gb "$OMLX_MEMORY_GUARD_GB" \
+      --port "$PORT"
     ;;
 
   llama)

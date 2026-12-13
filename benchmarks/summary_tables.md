@@ -2,7 +2,7 @@
 
 > 🌐 **English** | **[Русский](summary_tables.ru.md)** · [← Back to README.md](../README.md)
 >
-> All numbers come directly from primary experiment logs (`Exp 02`, `Exp 05`) and the independent verification run (`rebenchmark-2026-12-08`).
+> All numbers come directly from primary experiment logs (`Exp 02`, `Exp 05`), `rebenchmark-2026-12-08` (`N=5`), and `rebenchmark-2026-12-10` (`N=3` + Harbor `core_6` `single_run (N=1)`).
 > **Comparability rule:** series with different output lengths (`2,048` tok vs `150–256` tok), different memory metrics (`phys_footprint`, `RSS`, `ollama ps size_vram`, `Splash engine_peak`), and different units (`GiB` vs `GB`) are explicitly labeled and never mixed.
 
 ---
@@ -121,3 +121,98 @@
 | **`Inkling-2-Mini-oQ4e-mtp`** (`16 GB` in `oMLX`) | **`18–23 GiB`** `phys_footprint` | **`428.6 s`** (`2.82×` slower than `Qwen4 Splash` `152.2 s`) | `8/8` Go+Laravel in `pi-guard` (viable fallback for `24–32 GiB` Macs), but `0/3` on Go Proxy (`533–541 s`, loop on `r2`) and `4/7` on Dirty SQL |
 | **`Loop4-HC-v3.0`** (`34.8 MB` BF16 sidecar in `loop4hc-mlx`) | **`36 GiB`** `phys_footprint` / `37.66 GB` `peak MLX` (`>28 GiB`) | **`-48.0%`** decode (`53.54 → 27.85 tok/s`), **`+77.7%`** wall-time on Dirty SQL (`130.15 → 231.27 s`/Q) | Without `PLE` SSD offload, blew past the `28 GiB` budget; Dirty SQL rose `3/6 → 5/6` (`-12.1%` tokens), Go Proxy stayed `0/3` |
 | **`Strata Metal`** (`Balanced 22.64 GB` + PLE-Q4 + MTP) | `~22.2–24.5 GiB` total / `10–14 GiB` priv (`120K` under `28 GiB` on `48 GiB` Mac) | `74.8–92.8 tok/s`, `112.7 s` on 3 tasks (`3/3`), `10/12` on Dirty SQL | **CLI bug found in `Strata Terminal 0.1.75.2`:** `--loop on` and `--kv q4_0` print in the startup banner but are silently dropped before reaching `strata-q4-lite 0.1.75.1`. `Balanced 22.6 GB` was not tested on a `16 GiB` Mac |
+
+---
+
+## 8. Re-benchmark `2026-12-10`: Upgraded Engines (`N=3` + Harbor `core_6` `single_run (N=1)`)
+
+> Separate dated run after upgrades (`Splash 1.8.0`, `trymirai/uzu 0.7.13`, `oMLX 0.8.6rc1`), preserving `2026-12-08 (N=5)` untouched. Client `TTFT` and `TTFA` (`first_visible_s`) are logged separately; `HTTP 200` empty responses and aborts remain in the denominator (`ok/attempts`).
+
+### 8.1. Speed & Memory (`2026-12-10`, `N=3`, `2,048` output tok, `thinking=off`)
+
+| Runtime Stack (`2026-12-10`) | Bucket | `ok/att` | Cold TTFT (s) | Cold TTFA (s) | Sustained Decode `tok/s` (med, min..max) | Warm TTFT (s) | Warm `cached_tokens` | Memory (Footpr. / RSS / Engine Peak) |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| `Splash 1.8.0` (`UD-Q4_K_M` + Inco DFlash2, `int8`) | `2K` | 3/3 | `0.76` (`0.70..0.82`) | `0.76` | **`113.76`** (`98.28..118.07`) | `0.908` (`0.855..0.924`) | `1,856` (`46.94%`) | `25.00` fp / `1.30` RSS / `24.73` eng GiB |
+| `Splash 1.8.0` (`UD-Q4_K_M` + Inco DFlash2, `int8`) | `32K` | 3/3 | `16.14` (`13.79..17.15`) | `16.14` | **`120.16`** (`102.78..127.25`) | `0.933` (`0.887..0.959`) | `33,280` (`94.07%`) | `24.00` fp / `1.00` RSS / `24.73` eng GiB |
+| `Splash 1.8.0` (`UD-Q4_K_M` + Inco DFlash2, `int8`) | `64K` | 3/3 | `29.89` (`27.88..33.73`) | `29.89` | **`122.11`** (`117.57..133.35`) | `0.993` (`0.937..1.017`) | `66,336` (`96.94%`) | `25.00` fp / `1.19` RSS / `24.73` eng GiB |
+| `Splash 1.8.0` (`UD-Q4_K_M` + Inco DFlash2, `int8`) | `120K` | 3/3 | `58.55` (`58.47..68.93`) | `58.55` | **`116.36`** (`112.07..120.01`) | `1.041` (`1.002..1.080`) | `124,672` (`98.35%`) | `25.00` fp / `1.53` RSS / `24.73` eng GiB |
+| `Splash 1.8.0` (`UD-Q4_K_M` + Inco DFlash2, `nvfp4`) | `64K` | 3/3 | `36.12` (`29.51..36.28`) | `36.12` | **`109.66`** (`108.45..112.43`) | `1.057` (`1.029..1.069`) | `66,336` (`96.94%`) | `25.00` fp / `1.59` RSS / `24.18` eng GiB |
+| `Splash 1.8.0` (`UD-Q4_K_M` + Inco DFlash2, `nvfp4`) | `120K` | 3/3 | `69.25` (`67.18..71.44`) | `69.25` | **`113.42`** (`108.43..116.11`) | `1.081` (`1.056..1.125`) | `124,672` (`98.35%`) | `25.00` fp / `1.25` RSS / `24.18` eng GiB |
+| `trymirai/uzu 0.7.13` (`Mirai-M` 4-bit, `0.21.0`) | `2K` | 3/3 | `1.06` (`0.60..2.77`) | `1.06` | **`112.86`** (`110.21..121.44`) | `0.343` (`0.177..0.396`) | `3,928` (`99.29%`) | `21.00` fp / `4.66` RSS GiB |
+| `trymirai/uzu 0.7.13` (`Mirai-M` 4-bit, `0.21.0`) | `32K` | 3/3 | `10.26` (`9.15..10.98`) | `10.26` | **`120.56`** (`117.23..129.30`) | `0.233` (`0.173..0.369`) | `35,339` (`99.92%`) | `22.00` fp / `4.64` RSS GiB |
+| `trymirai/uzu 0.7.13` (`Mirai-M` 4-bit, `0.21.0`) | `64K` | 3/3 | `21.04` (`20.58..21.91`) | `21.04` | **`127.88`** (`126.74..130.04`) | `0.264` (`0.190..22.468`) | `68,414` (`0..68,433`) | `22.00` fp / `4.67` RSS GiB |
+| `trymirai/uzu 0.7.13` (`Mirai-M` 4-bit, `0.21.0`) | `120K` | 3/3 | `40.91` (`40.36..45.05`) | `40.91` | **`126.90`** (`123.19..128.64`) | `40.731` (`0.555..43.987`) | `0` (`0..126,717`) | `22.00` fp / `4.70` RSS GiB |
+| `oMLX 0.8.6rc1` (`oQ4e-mtp` + DFlash2, `bf16`) | `2K` | 3/3 | `1.22` (`1.22..2.15`) | `1.22` | **`80.77`** (`72.21..88.17`) | `1.318` (`1.208..1.509`) | `2,048` (`51.77%`) | `23.00` fp / `3.39` RSS GiB |
+| `oMLX 0.8.6rc1` (`oQ4e-mtp` + DFlash2, `bf16`) | `32K` | 3/3 | `14.73` (`14.51..15.31`) | `14.73` | **`74.53`** (`71.15..75.20`) | `0.637` (`0.613..0.751`) | `34,816` (`98.44%`) | `25.00` fp / `3.77` RSS GiB |
+| `oMLX 0.8.6rc1` (`oQ4e-mtp` + DFlash2, `bf16`) | `64K` | 3/3 | `31.03` (`29.08..32.85`) | `31.03` | **`72.61`** (`71.18..72.93`) | `1.159` (`1.127..1.168`) | `67,584` (`98.75%`) | `26.00` fp / `3.58` RSS GiB |
+| `oMLX 0.8.6rc1` (`oQ4e-mtp` + DFlash2, `bf16`) | `120K` | 3/3 | `91.07` (`90.04..96.27`) | `91.07` | **`68.39`** (`60.50..72.35`) | `3.034` (`2.650..3.496`) | `124,928` (`98.55%`) | `27.00` fp / `2.55` RSS GiB |
+| `oMLX 0.8.6rc1` (`oQ4e-mtp` + DFlash2, `affine4`) | `64K` | 3/3 | `32.21` (`30.47..32.26`) | `32.21` | **`70.70`** (`62.98..74.09`) | `1.312` (`1.040..2.915`) | `67,584` (`65,536..67,584`) | `26.00` fp / `2.58` RSS GiB |
+| `oMLX 0.8.6rc1` (`oQ4e-mtp` + DFlash2, `affine4`) | `120K` | 3/3 | `85.39` (`84.78..88.99`) | `85.39` | **`67.47`** (`62.93..72.26`) | `2.768` (`2.549..3.398`) | `124,928` (`98.55%`) | `27.00` fp / `2.50` RSS GiB |
+
+### 8.2. 3 Go+Laravel Tasks (`pi --thinking high`) & Harbor `core_6` (`pi --effort high`, **`single_run (N=1)`**)
+
+> Evidence level for Harbor `core_6`: **`single_run (N=1)`**, strictly comparing the 3 upgraded engines under fixed `pi-high`.
+
+| Engine (`2026-12-10`, `pi-high`) | Go+Laravel (`3` tasks) | `go/filter` | `go/research-fix` | `laravel/retry` | Harbor `core_6` (`single_run (N=1)`) | Med. `agent_exec` (`core_6`) | Max `phys_footprint` (GiB) |
+|---|---|---|---|---|---|---:|---:|
+| `Splash 1.8.0` (`int8`) | **3/3 PASS · `82.3s`** | `26.2s` (`9` tc) | `34.8s` (`10` tc) | `21.3s` (`9` tc) | **4/6** (`1` timeout, `2` errors) | `88.7s` (`1,064.4s` sum) | `25.00` |
+| `trymirai/uzu 0.7.13` (`0.21.0`) | **3/3 PASS · `65.8s`** | `18.2s` (`10` tc) | `29.3s` (`13` tc) | `18.2s` (`9` tc) | **5/6** (`1` timeout, `1` error) | `174.6s` (`1,253.7s` sum) | `21.00` |
+| `oMLX 0.8.6rc1` (`DFlash2`) | **3/3 PASS · `101.5s`** | `23.8s` (`8` tc) | `49.8s` (`9` tc) | `27.9s` (`10` tc) | **4/6** (`2` timeouts, `2` errors) | `183.1s` (`1,355.5s` sum) | `24.00` |
+
+| Harbor `core_6` Task (`single_run (N=1)`) | `Splash 1.8.0` | `trymirai/uzu 0.7.13` | `oMLX 0.8.6rc1` |
+|---|---|---|---|
+| `fix-git` | **PASS** (`27.0s`) | **PASS** (`34.9s`) | **PASS** (`55.8s`) |
+| `git-leak-recovery` | **PASS** (`25.9s`) | **PASS** (`27.9s`) | **PASS** (`33.5s`) |
+| `cobol-modernization` | **FAIL** (`450.0s`, `AgentTimeoutError`) | **FAIL** (`450.0s`, `AgentTimeoutError`) | **FAIL** (`450.0s`, `AgentTimeoutError`) |
+| `sqlite-db-truncate` | **PASS** (`103.0s`) | **PASS** (`206.3s`) | **PASS** (`211.1s`) |
+| `polyglot-c-py` | **PASS** (`384.2s`) | **PASS** (`391.6s`) | **PASS** (`155.1s`) |
+| `cancel-async-tasks` | **FAIL** (`74.3s`) | **PASS** (`142.9s`) | **FAIL** (`450.0s`, `AgentTimeoutError`) |
+
+### 8.3. Engine Audits & `Errata / Updates` (`2026-12-10`)
+
+- **`uzu 0.7.13` (`backend 0.21.0`):** breaking Layer 1 `ngram_embedding` format change (`IntSpec` `scales/weights/zero_points` → `records`; Dec 8 weights fail to load). On length-truncated `2,048`-tok turns, `cached_tokens == 0` reproduced in **`3/12`** warm runs (`64K_r3`, `120K_r1`, `120K_r3` `[e3f1b92e]` `"R"+"Lock"` → `"RL"+"ock"`, `126,732` tok discarded; `6` log line hits across `engine_logs` & `mirai/server/logs`), while Harbor runs had **`0`** `Reprefill` events.
+- **`oMLX 0.8.6rc1`:** `"as a batched drafter, draft="` verified in `3/3` logs (`0` fallback errors); `adaptive_prefill_throttle` enabled `120K` `PASS` (`3/3`) in both `bf16` and `affine4` (`27.0 GiB` fp).
+- **`Splash 1.8.0`:** GGUF revision updated (`85a51187d937` → `3260a77d6f04`) + `incoai/Qwen4-35B-A3B-DFlash2` (`c5a9152602aa`); `nvfp4` cut `engine_peak` to `24.18 GiB` vs `24.73 GiB` (`int8`) at slower `120K` cold TTFT (`69.25s` vs `58.55s`).
+- **`llama.cpp b13156` (`2026-12-10`):** upstream added `qwen4exp` PLE depthwise conv (`#34164`) and QSA K/V (`#33007`) for CUDA/Vulkan; our baseline was `b13056` and Metal on `b13156` was not re-measured *(updated via `b13171` check in Section 9)*.
+
+---
+
+## 9. Additional Boundary Tests (`2026-12-11`, `M5 Pro 48 GiB`)
+
+> Artifacts: `experiments/05-qwen4-max-tuning/outputs/boundaries_2026_12_11/summary.json`. Baseline `2026-12-08 (N=5)` and `2026-12-10 (N=3)` series are untouched. Strictly `1` inference engine loaded at a time.
+
+### 9.1. `24 GB Mac` Lower Bound, GUI Cost & `48 GB Mac` Upper Bound
+
+| Test & Stack (`2026-12-11`) | `2K` TTFT / Decode | `32K` Cold TTFT / Decode | `64K` Cold TTFT / Decode | Warm TTFT | Memory (`phys_footprint` / RSS) | Go+Laravel (`pi-high`) / Dirty SQL |
+|---|---|---|---|---|---|---|
+| **A1:** `LookAtMyQuant-14.7GB` (`lamq 0.7.0`, `--mtp --global-kv q8_0 --ple-ram-mb 0`, `N=2`) | `11.65 s` / `36.6 tok/s` | `242.88 s` / `40.7 tok/s` | `519.36 s` / `39.3 tok/s` | `14.65 s` (`32K`) | `19.0–25.0 GiB` fp / `3.41 GiB` RSS | **3/3** (`246.9 s`) / **7/7** (`611.4 s`, `0` loops) |
+| **A2:** `Splash 1.8.0` + `UD-Q2_K_XL` (`--max-memory 18G --kv-format int8` + DFlash2, `N=2`) | `0.87 s` / `127.5 tok/s` | `16.36 s` / `121.4 tok/s` | `32.55 s` / `126.5 tok/s` | `0.49–0.92 s` | **`16.0–17.0 GiB`** fp / `2.32 GiB` RSS | **3/3** (`70.2 s`) / **6/7** (`133.7 s`, `q4` miss) |
+| **A2:** `Splash 1.8.0` + `UD-IQ3_XXS` (`--max-memory 18G --kv-format int8` + DFlash2, `N=2`) | `0.85 s` / `119.5 tok/s` | `15.38 s` / `130.0 tok/s` | `34.00 s` / `122.1 tok/s` | `0.92–0.95 s` | **`16.0–17.0 GiB`** fp / `2.32 GiB` RSS | **3/3** (`78.3 s`) / **6/7** (`165.0 s`, `q4` miss) |
+| **B:** `LM Studio` (`llama.cpp@2.86.1`, `b12973`, `UD-Q4_K_M`, `mmap+mlock`, `f16` KV, `N=3`) | `2.84 s` / `52.2 tok/s` | — | `78.85 s` / `51.2 tok/s` | `0.27–0.30 s` | `5.65–11.00 GiB` fp / `24.3–25.1 GiB` RSS | **3/3** (`151.5 s`, `1.84×` slower vs Splash) / — |
+| **C:** `kapitsa 0.2.45` + `Qwen3.8-Flash-Next 180B Q2_0` (`NI_EXPERT_CAP=0.75`, `--mem-budget 41.5`, `N=1`) | `2.91 s` / `30.2 tok/s`* | `55.64 s` / `28.8 tok/s`* | `115.07 s` / `28.6 tok/s`* | — | `17.0–20.0 GiB` fp / `11.0–12.0 GiB` RSS | **3/3** (`750.0 s`) / **6/7** (`1,286.9 s`, `q5` miss) |
+
+*\* Note for Test C: on the `2K/32K/64K` synthetic runs, `reasoning_effort="off"` left `thinking: on` in `kapitsa`, so all `2,048` output tokens went into reasoning (`empty_answer_200`); decode throughput reflects those `2,048` reasoning tokens, while coding/SQL quality was verified under `high` reasoning. Under `16.8 GB` live free RAM without `sudo sysctl`, `expert store` auto-capped to `10.94 GB` (`32%` of experts resident, `15,972.9 GB` total SSD expert reads). In Test B, `LM Studio MLX` (`oQ4e-mtp`) refused to load under default resource guardrails; `Unsloth Studio` was not installed (wraps `llama-server`).*
+
+### 9.2. Test D — Fresh `llama.cpp b13171` (Metal) & `Splash 1.8.0` Context Retention
+
+- **`llama.cpp b13171` (`UD-Q4_K_M`, `q8_0` KV, `draft-mtp d=2`, `N=3`):**
+  - `2K`: cold TTFT **`2.851 s`** (`2.656..3.171`), decode **`59.25 tok/s`** (`55.09..63.18`), warm **`0.248 s`**, `7.43 GiB` fp / `3.87 GiB` RSS.
+  - `64K`: cold TTFT **`88.445 s`** (`83.743..93.086`), decode **`57.58 tok/s`** (`57.31..60.01`), warm **`0.290 s`**, `7.96 GiB` fp / `4.21 GiB` RSS.
+  - `120K`: cold TTFT **`182.411 s`** (`176.448..184.325`), decode **`51.26 tok/s`** (`49.35..55.99`), warm **`0.326 s`** (`126,731` cached), `9.33 GiB` fp / `4.17 GiB` RSS.
+  - Upstream `#34164` / `#33007` did not yield meaningful speedups on Apple Metal over `b13056`.
+- **`Splash 1.8.0` context retention (`32K_none`, `32K_high`, `64K_none`, `64K_high` × `int8/int8`, `bf16/exact`, `int8/exact`):** **`12/12` runs = `156/156` checks PASS** (`13/13` each; warm TTFT `0.135–0.212 s`, `33,440–66,752` cached tok, `24.0–26.0 GiB` fp).
+
+---
+
+## 10. External / Community GPU Benchmarks (Not Author's Bench)
+
+| Hardware | Engine & Quant | Context / KV | Reported Result | Source / Status |
+|---|---|---|---|---|
+| `RTX 3070 8 GB` + `Ryzen 9 5950X` + `30.3 GB` RAM | `Strata 0.2.28` + `Unsloth UD-IQ4_XS` (`native q4exp`, MTP, `xhigh`) | `64K` / `int8` | **`102.1 t/s`** (prefill up to `2,669 t/s`), **`18/18` PASS**, `89.7K` reasoning, `31.5 min` | Reproducible report by [`boolkin`](https://boolkin.github.io/Strata-bench-Qwen4/index.html) (`Ubuntu`, 39 runs / 6 HTML5 games) |
+| `RTX 3070 8 GB` + `Ryzen 9 5950X` | `Strata 0.2.28` — official `Compact` (`8.6 GB`) / `Balanced` | `64K` / `int8` | `Compact`: `62.1 t/s`, **`5/14` PASS** (`363.2K` reasoning, `111.7 min`); `Balanced`: `30.2 t/s`, `6/7` PASS | Same source (`boolkin`) |
+| `RTX 3060 12 GB` + `32 GB` RAM | `RustingStrata 1.7.0` + `UD-Q4_K_XL` | `240K` / `Q8` | **`41 tok/s`**, cold prefill `622 t/s` | `@pashkov.nn` *(community comment)* |
+| `RTX 5070 Ti 16 GB` + `32 GB` RAM | `Strata 0.2.2.9` + `UD-Q4_XS` + `dflash 2` | `512K` | **`160–180 tok/s`** (dipping to `130 tok/s`) | `@underwood_and_glass` *(community comment)* |
+| `RX 7900 XTX 24 GB` + `32 GB` RAM | Custom engine vs `Ollama` | — | **`107–115 tok/s`** (vs `45–60` in `Ollama`) | `@alex_shemor` *(community comment)* |
+| `AMD Strix Halo` (Windows) | `Unsloth Studio ROCm` + `Q8` | — | **`~40 tok/s`** | `@bali.ilya` *(community comment)* |
+| `2× RTX 3090` | `vLLM FP8 + MTP-1`, `PLE FP8` in RAM | — | **`160 tok/s`**, prefill **`6,000 t/s`** | `@250.aslan` *(community comment)* |
+

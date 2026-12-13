@@ -1,6 +1,6 @@
 # Qwen 4 (35B-A3B) on Mac: Engines, Prefix Cache, Memory & Tuning Checks
 
-> 🌐 **English** | **[Русский](README.ru.md)**
+> 🌐 **English** | **[Русский](README.ru.md)** | ⚡ **[Local AI From Scratch Without Bloat (`Quickstart`)](LOCAL_AI_QUICKSTART.md)**
 >
 > **Watch the video (EN & RU audio tracks):** [I Made Qwen 4 2.4x Faster on Mac & Fixed Its Biggest Issues](https://youtu.be/f8EtOxqPnBs) — [Vitaly Yushkevich | Modern SWE & AI](https://www.youtube.com/@yushkevichv_swe) *([Previous episode: Free Qwen 4 vs GPT-6](https://youtu.be/f-xJf9gOPDg))*.
 
@@ -12,8 +12,9 @@ Reproducible launch recipes, 6-engine benchmarks (`Ollama`, `llama.cpp`, `oMLX`,
 
 | Mac Memory | What Actually Runs Well | Key Caveats |
 |---|---|---|
-| **`48 GiB+`** | **`Splash 1.7.6`** (`UD-Q4_K_M` + DFlash2, open `GGUF`) or **`trymirai/uzu 0.7.11`** (`Mirai-M` 4-bit weights package under `Apache-2.0`) | A **`28 GiB`** inference budget holds up to `120K` context alongside IDE, Docker, and browser (`Splash` `25.0 GiB`, `uzu` `22.0–23.0 GiB` `phys_footprint`). |
-| **`24–32 GiB`** | `Qwen4-35B-A3B` is tight and short-context only; compact fallback — **`Inkling-2-Mini-oQ4e-mtp`** in `oMLX` (`18–23 GiB` `phys_footprint`) | `Inkling-2-Mini` passed `8/8` baseline Go+Laravel tasks, but ran `2.82×` slower than `Qwen4 Splash` on the `48 GiB` bench (`428.6 s` vs `152.2 s`). |
+| **`48 GiB+`** | **`Splash 1.8.0`** (`UD-Q4_K_M` + Inco DFlash2, open `GGUF`), **`trymirai/uzu 0.7.13`** (`Mirai-M` 4-bit `0.21.0`, `Apache-2.0`), or **`oMLX 0.8.6rc1`** (`DFlash2`) | A **`28 GiB`** inference budget holds up to `120K` context alongside IDE, Docker, and browser (`Splash` `24–25 GiB`, `uzu` `21–23 GiB`, `oMLX 0.8.6rc1` `27.0 GiB` `phys_footprint`). |
+| **`24 GiB`** | **`Splash 1.8.0`** (`--max-memory 18G --kv-format int8` + Inco DFlash2) with `UD-Q2_K_XL` or `UD-IQ3_XXS` | Stays within **`16.0–17.0 GiB` `phys_footprint`** through `64K` (`119.5–130.0 tok/s`, **`3/3` Go+Laravel**, **`6/7` Dirty SQL**; close heavy background apps). `LookAtMyQuant-14.7GB` passes `7/7` SQL, but balloons to `19–25 GiB` fp with `242.9–519.4 s` cold prefill. |
+| **`32 GiB`** | `Splash` (`--max-memory 20G–22G`), `Inkling-2-Mini-oQ4e-mtp` (`18–23 GiB` fp) | `UD-Q2_K_XL / UD-IQ3_XXS` handle `64K` fast; `Inkling-2-Mini` passes `8/8` simple tasks, but trails `Qwen 4` on hard work (`0/3` `Go Proxy`, `4/7` `Dirty SQL`). |
 | **`16 GiB`** | Not enough memory for `Qwen4-35B-A3B` (`22–26 GiB` `phys_footprint`) | The operational rules in this guide (engine selection, fixed `tools` array from turn 1, tracking `phys_footprint`) still apply to smaller local models. |
 
 **Three quick paths (on a `48 GiB+` Mac):**
@@ -54,6 +55,38 @@ Reproducible launch recipes, 6-engine benchmarks (`Ollama`, `llama.cpp`, `oMLX`,
 
 *Single-task breakdown on `go/research-fix` (13-file Go service with 3 bugs verified by `go test -race`, all `PASS`):* `Ollama` **`83.8 s`** → `Splash` **`41.4 s`** (`2.02×`) → `uzu` **`30.2 s`** (`2.77×`).
 
+### 3. Engine Updates Re-benchmark (`2026-12-10`, `N=3` + Harbor `core_6` `single_run (N=1)`)
+
+> Separate dated re-benchmark after engine updates (`Splash 1.8.0`, `uzu 0.7.13`, `oMLX 0.8.6rc1`), keeping the `2026-12-08 (N=5)` baseline untouched. Client `TTFT` and `TTFA` (`first_visible_s`) are tracked separately; `HTTP 200` empty replies and aborts stay in the denominator (`ok/attempts`).
+
+| Runtime Stack (`2026-12-10`, `N=3`) | `2K` Cold TTFT / Decode | `32K` Cold TTFT / Decode | `64K` Cold TTFT / Decode | `120K` Cold TTFT / Decode | Memory (exact metric) |
+|---|---|---|---|---|---|
+| **`Splash 1.8.0`** (`UD-Q4_K_M` + Inco DFlash2, `int8`) | `0.76 s` / **`113.8 tok/s`** | `16.14 s` / **`120.2 tok/s`** | `29.89 s` / **`122.1 tok/s`** | `58.55 s` / **`116.4 tok/s`** | `24.0–25.0 GiB` fp (`engine_peak` `24.73 GiB`) |
+| **`Splash 1.8.0`** (`UD-Q4_K_M` + Inco DFlash2, `nvfp4`) | — | — | `36.12 s` / **`109.7 tok/s`** | `69.25 s` / **`113.4 tok/s`** | `25.0 GiB` fp (`engine_peak` **`24.18 GiB`**) |
+| **`trymirai/uzu 0.7.13`** (`Mirai-M` 4-bit, `0.21.0`) | `1.06 s` / **`112.9 tok/s`** | `10.26 s` / **`120.6 tok/s`** | `21.04 s` / **`127.9 tok/s`** | `40.91 s` / **`126.9 tok/s`** | `21.0–22.0 GiB` fp (`RSS 4.64–4.71 GiB`) |
+| **`oMLX 0.8.6rc1`** (`oQ4e-mtp` + DFlash2, `bf16`) | `1.22 s` / **`80.8 tok/s`** | `14.73 s` / **`74.5 tok/s`** | `31.03 s` / **`72.6 tok/s`** | **PASS:** `91.07 s` / **`68.4 tok/s`** | `23.0 → 27.0 GiB` fp (`RSS 2.55–3.82 GiB`) |
+| **`oMLX 0.8.6rc1`** (`oQ4e-mtp` + DFlash2, `affine4`) | — | — | `32.21 s` / **`70.7 tok/s`** | **PASS:** `85.39 s` / **`67.5 tok/s`** | `26.0 → 27.0 GiB` fp (`RSS 2.50–2.59 GiB`) |
+
+- **3 Go+Laravel tasks (`pi --thinking high`) & Terminal-Bench 2.1 (`Harbor`, `core_6`, `pi --effort high`, `single_run (N=1)`):**
+  - **`Splash 1.8.0` (`int8`):** `3/3` Go+Laravel (`82.3 s`, `25.0 GiB`); Harbor `core_6` **`4/6`** (median `agent_exec 88.7 s`; `1` timeout on `cobol-modernization`, `1` fail on `cancel-async-tasks`).
+  - **`trymirai/uzu 0.7.13` (`0.21.0`):** `3/3` Go+Laravel (`65.8 s`, `21.0 GiB`); Harbor `core_6` **`5/6`** (median `agent_exec 174.6 s`; `1` timeout on `cobol-modernization`; `0` `Reprefill` events in Harbor).
+  - **`oMLX 0.8.6rc1` (`DFlash2`):** `3/3` Go+Laravel (`101.5 s`, `24.0 GiB`); Harbor `core_6` **`4/6`** (median `agent_exec 183.1 s`; `2` timeouts on `cobol-modernization` & `cancel-async-tasks`).
+- **Key audit findings (`2026-12-10`):**
+  - **`oMLX 0.8.6rc1` fixed `120K` ABORT:** `DFlash2` batched drafter verified active (`3/3` logs), and `adaptive_prefill_throttle` dynamically reduced chunk sizes (`1827 → 928/1088` under the `28.00 GB` dynamic ceiling) so both `bf16` and `affine4` passed `3/3` at `120K`.
+  - **`uzu 0.7.13` (`backend 0.21.0`) breaking weight change & Issue `#1411`:** Layer 1 `ngram_embedding` changed from `IntSpec` (`scales/weights/zero_points`) to `records` (old Dec 8 weights fail to start); on length-truncated `2048`-tok replies, `cached_tokens == 0` still reproduced in **`3/12`** warm turns (`64K_r3`, `120K_r1`, `120K_r3` `[e3f1b92e]` `"R"+"Lock"` → `"RL"+"ock"` dropping `126,732` tok), while normal Harbor turns had **`0`** `Reprefill` resets.
+
+### 4. Errata / Updates & Scope Limits
+
+- **`Splash 1.8.0` update composition (`2026-12-10`):** includes both the upgraded `Splash 1.8.0` binary, an updated `unsloth/Qwen4-35B-A3B-GGUF` revision (`3260a77d6f04` vs prior `85a51187d937`), and `incoai/Qwen4-35B-A3B-DFlash2` (`c5a9152602aa`).
+- **Boundary Tests (`2026-12-11`, `M5 Pro 48 GiB`):**
+  - **`llama.cpp b13171` (Metal, `N=3`):** `2K` `2.85 s` / `59.3 tok/s`, `64K` `88.4 s` / `57.6 tok/s`, `120K` `182.4 s` / `51.3 tok/s` (`0.25–0.33 s` warm) — upstream `#34164` / `#33007` did not meaningfully accelerate Apple Metal over `b13056`.
+  - **`Splash 1.8.0` context retention (`32K–64K`, `int8` vs `bf16`, `none` vs `high`):** **`12/12` (`156/156` checks PASS)**, early-context forgetting complaint did not reproduce.
+  - **`24 GB Mac` (`LookAtMyQuant-14.7GB` vs `Splash 1.8.0` low-bit):** `lamq 0.7.0` passed `3/3` Go+Laravel (`246.9 s`) and `7/7` Dirty SQL (`611.4 s`), but hit `19–25 GiB` fp (`242.9–519.4 s` cold prefill); `Splash 1.8.0` on `UD-Q2_K_XL / UD-IQ3_XXS` held **`16–17 GiB` fp**, `119.5–130.0 tok/s`, `3/3` Go+Laravel (`70.2–78.3 s`), and `6/7` Dirty SQL.
+  - **2-click GUI cost (`LM Studio` `llama.cpp@2.86.1`, `N=3`):** `51.2–52.2 tok/s`, `3/3` Go+Laravel in **`151.5 s`** (`1.84×` slower than `Splash 1.8.0`, `2.30×` slower than `uzu 0.7.13`), holding `24.3–25.1 GiB RSS` + `5.6–11.0 GiB` fp; MLX refused `oQ4e-mtp` under default guardrails.
+  - **`48 GB Mac` upper bound (`kapitsa 0.2.45` + `Qwen3.8-Flash-Next 180B Q2_0`, `NI_EXPERT_CAP=0.75`, `--mem-budget 41.5`, `N=1`):** under `16.8 GB` live free RAM, auto-capped `expert store` to `10.94 GB` (`32%`), passed `3/3` Go+Laravel (`750.0 s`) and `6/7` Dirty SQL (`1,286.9 s`) at `28.6–30.2 tok/s` (`15.97 TB` SSD expert reads, `20 GiB` fp / `11–12 GiB` RSS).
+  - **Unverified ecosystem release:** `Basalt 0.7.2` added `Qwen4-35B-A3B-MXFP8.basalt` alongside `NVFP4` plus faster RAM-offloaded decode for `RTX 50` (not benchmarked on our M5 Pro).
+  - **Native context of `Qwen4-35B-A3B`:** **`1M` (`1,048,576` tokens)**.
+
 ---
 
 ## Prefix Cache in `uzu`, PR `#1398` / Issue `#1411` & Client-Side Bug
@@ -83,7 +116,7 @@ Reproducible launch recipes, 6-engine benchmarks (`Ollama`, `llama.cpp`, `oMLX`,
 
 ## Launch Commands & Non-English (Russian) Text Repair
 
-- **Launch commands (4 verified recipes):** [`run_recipes.sh`](run_recipes.sh) and [`run_recipes.txt`](run_recipes.txt) ([Русский](run_recipes.ru.txt)).
+- **Launch commands (5 verified recipes):** [`run_recipes.sh`](run_recipes.sh) and [`run_recipes.txt`](run_recipes.txt) ([Русский](run_recipes.ru.txt)).
 - **Language LoRA `LPFchan v3.2` (`17.67 MiB`, `llama.cpp`, `MTP off`, `scale=1.0`):** across `5` tested Russian technical explanations/docs, language mixing remained (`3/5` without adapter, `4/5` with adapter). The official `Qwen 4` model card also warns that a high `presence_penalty` can worsen language mixing.
 - **Working workaround for finished prose explanations:** a second pass with a strict system prompt and manual `diff` review — [`text_repair_recipe.txt`](text_repair_recipe.txt) ([Русский](text_repair_recipe.ru.txt)). Across `6` explanations, a naive "fix the language" prompt silently localized `10,000 cents` into `kopecks` and translated `event_id` / `account_id` / `amount_cents`; the strict v2 prompt preserved all checked numbers, currencies, and field identifiers in `6/6` runs (note: it does not fix factual errors in the original text).
 
@@ -110,6 +143,18 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 | MacBook Pro M5 Pro | `48 GiB` | `Ollama 0.40.21` | `qwen4:latest` (`nvfp4`) | `2K–32K` (`ctx=40K`) | `2.15–23.6 s` / `57 tok/s` | `26.0–28.0 GiB` `phys_footprint` | Author bench (`2026-12-08`, `N=5`) |
 | NVIDIA RTX 4070 Ti (headless) | `12 GiB` VRAM | `llama.cpp` (`q8_0` KV, FA, `draft-mtp` `d=2`) | `Q5_K_M` | `49K` / `262K` | `10.8K` prefill `26.2→29.4 s` / `35.5→41.3` (`49K`), `31.7→36.5 tok/s` (`262K`, `+15–16%`) | `11.0–11.2 GiB` VRAM peak | Community (`2026-12-10`, `N=5`, `100/100` code checks PASS) |
 | NVIDIA RTX 4070 Ti (headless) | `12 GiB` VRAM | `Strata` CUDA vs `Ollama` (`Q4` / `Q5` / `UD-IQ4_XS`) | `UD-IQ4_XS`, `Q4`, `Q5` | Short (`N=5`), `110K` log (`N=1`), async-cache (`18` tests) | `110K` TTFT **`336.2 s → 19.4 s`** (`17.3×`); short decode **`36.8 → 166.1 tok/s`** (`4.5×`); async-cache w/ `thinking=high` (`max_tokens=8192`): `Strata` **`18/18`** (`44.6 s` `IQ4_XS`, `108.1 s` `Q4`, `130.1 s` `Q5`) vs `Ollama` `0/18 → 17/18` (`182.6–247.2 s`, timed out on 1st pass); `Q5 off`: `Strata` `18/18` (`24.3 s`) vs `Ollama` `18/18` (`43.6 s`) | `12 GiB` VRAM (+ all 8 CPU cores utilized in `Strata` vs ~1.5 in `Ollama`) | Community (`2026-12-10`); `max_tokens=4096` truncated `thinking=high` replies (`7,484` tok total), and `xhigh` (`17/18`) did not beat `high` (`18/18`) |
+| NVIDIA RTX 2060 | `6 GiB` VRAM | `Strata Compact` | `Compact` | Short prompts | `~19.6 tok/s` | `6 GiB` VRAM | Community observation (`2026-12-10`): heavy compression / tight VRAM (`6–10 GiB`) at long context (`~140K`) can trigger degradation, loops, and cache resets |
+| NVIDIA RTX 3070 + Ryzen 9 5950X ([`boolkin`](https://boolkin.github.io/Strata-bench-Qwen4/index.html)) | `8 GiB` VRAM + `30.3 GiB` RAM (`~24 GiB` used) | `Strata 0.2.28` (`strata-q4-lite 0.1.75.1`, `KV int8`, `MTP on`, `xhigh`) | `UD-IQ4_XS` (`native q4exp`) / `Compact` / `Balanced` | `64K` (39 runs / 6 HTML5 games) | **`102.1 tok/s`** (`UD-IQ4_XS`, prefill up to `2,669 t/s`, **`18/18` PASS**); `Compact`: `62.1 t/s` (`5/14` PASS, `363.2K` reasoning); `Balanced`: `30.2 t/s` (`6/7` PASS) | `8 GiB` VRAM + `~24 GiB` RAM | Community benchmark (`boolkin`, reproducible `Ubuntu`, CUDA `13.2` report): `UD-IQ4_XS` took `31.5 min` vs `111.7 min` on `Compact` (`4–5×` fewer wasted reasoning tokens) |
+| NVIDIA RTX 3060 + `32 GiB` RAM | `12 GiB` VRAM + `32 GiB` RAM | `RustingStrata 1.7.0`, `KV Q8` | `UD-Q4_K_XL` | `240K` | `41 tok/s` (cold prefill `622 t/s`) | `12 GiB` VRAM + `32 GiB` RAM | Community report (`@pashkov.nn`, `2026-12-11`, commenter-reported numbers) |
+| NVIDIA RTX 5070 Ti + `32 GiB` RAM | `16 GiB` VRAM + `32 GiB` RAM | `Strata 0.2.2.9` + `dflash 2` | `UD-Q4_XS` | `512K` | `160–180 tok/s` (dips to `130 tok/s`) | `16 GiB` VRAM + `32 GiB` RAM | Community report (`@underwood_and_glass`, `2026-12-11`, commenter-reported numbers) |
+| AMD RX 7900 XTX + `32 GiB` RAM | `24 GiB` VRAM + `32 GiB` RAM | Custom engine vs `Ollama` | `Qwen 4` | — | **`107–115 tok/s`** (vs `45–60 tok/s` in `Ollama`) | `24 GiB` VRAM + `32 GiB` RAM | Community report (`@alex_shemor`, `2026-12-11`, commenter-reported numbers) |
+| AMD Strix Halo (Windows) | Unified / APU | `Unsloth Studio ROCm` | `Q8` | — | `~40 tok/s` | — | Community report (`@bali.ilya`, `2026-12-11`, commenter-reported numbers) |
+| NVIDIA `2× RTX 3090` | `2× 24 GiB` VRAM | `vLLM FP8 + MTP-1` (`PLE FP8` in RAM) | `Qwen 4 FP8` | — | **`160 tok/s`** / `6,000 t/s` prefill | `2× 24 GiB` VRAM + RAM | Community report (`@250.aslan`, `2026-12-11`, commenter-reported numbers) |
+| Apple MacBook Pro M4 Max | — | `trymirai/uzu` | `Qwen 4` | — | `0.23 s` TTFT (`1,148.35 t/s` prefill) / **`160.56 tok/s`** | — | Community report (`@sabahzinnur`, `2026-12-11`, commenter-reported numbers) |
+| Apple MacBook Pro 16" M2 Max (38 GPU) | `64 GiB` Unified | `Strata` / `llama.cpp` | `Strata Ultra 256K` / `Qwen3.8-Flash-Next IQ3_S` | — | avg **`57 tok/s`** (`40–80 tok/s`, `Strata Ultra 256K`); `44.5 tok/s` (`Qwen3.8 IQ3_S`) | `64 GiB` Unified | Community report (`@SergRefraction`, `2026-12-10`, commenter-reported numbers) |
+| Apple MacBook Pro 16" M3 Max | `36 GiB` Unified | `Ollama` / `LM Studio` (`MLX`) | `qwen4-35b-a3b-nvfp4` | — | **`57 tok/s`** | `36 GiB` Unified | Community report (`@vitaly-f`, `2026-12-12`, commenter-reported numbers) |
+| NVIDIA RTX 5060 + Ryzen 7 5700X | `8 GiB` VRAM + `32 GiB` DDR4 | `PolyStrata` | `Qwen 4` | — | **`60–90 tok/s`** in real coding (peak **`126 tok/s`**) | `8 GiB` VRAM + `32 GiB` DDR4 | Community report (`@yogiri_ru`, `2026-12-13`, commenter-reported numbers) |
+| NVIDIA RTX 3090 + `64 GiB` DDR4 | `24 GiB` VRAM + `64 GiB` DDR4 | `Strata` | `Qwen 4` (`Q3`) | — | **`200+ tok/s`** | `24 GiB` VRAM + `64 GiB` DDR4 | Community report (`@pavelandreev_`, `2026-12-13`, commenter-reported numbers) |
 | *Your setup* | *...* | *...* | *...* | *...* | *...* | *...* | *From comments* |
 
 ---
@@ -119,9 +164,11 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 ```text
 ├── README.md                      # English main guide, Mac matrix, cache audit & checklist
 ├── README.ru.md                   # Русская шпаргалка, матрица Mac, выводы по кэшу и чек-лист
-├── run_recipes.sh                 # Executable launcher script (uzu / splash / llama / ollama)
-├── run_recipes.txt                # 4 verified launch commands with path placeholders (English)
-├── run_recipes.ru.txt             # 4 проверенные команды запуска (Русский)
+├── LOCAL_AI_QUICKSTART.md         # Evergreen 3-layer local AI guide (English)
+├── LOCAL_AI_QUICKSTART.ru.md      # Вечнозелёный старт «Локальный ИИ с нуля без каши» (RU)
+├── run_recipes.sh                 # Executable launcher script (uzu / splash / omlx / llama / ollama)
+├── run_recipes.txt                # 5 verified launch commands with path placeholders (English)
+├── run_recipes.ru.txt             # 5 проверенных команд запуска (Русский)
 ├── text_repair_recipe.txt         # Strict v2 second-pass repair prompt + diff example (English)
 ├── text_repair_recipe.ru.txt      # Строгий v2-промпт 2-го прохода для русского + diff (Русский)
 ├── benchmarks/
@@ -134,6 +181,15 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 
 ## Changelog
 
+- **`2026-12-13` — v1.6 (Community Mac & GPU Benchmarks Update):**
+  - Added 5 community hardware reports from YouTube comments: `M4 Max` (`uzu`, `160.56 tok/s`), `M2 Max 64 GiB` (`Strata Ultra 256K`, avg `57 tok/s`), `M3 Max 36 GiB` (`qwen4-35b-a3b-nvfp4`, `57 tok/s`), `RTX 5060 8 GiB + Ryzen 7 5700X` (`PolyStrata`, `60–90 tok/s`, peak `126 tok/s`), and `RTX 3090 + 64 GiB DDR4` (`Strata Q3`, `200+ tok/s`).
+- **`2026-12-11` — v1.5 (Boundary Tests A–D + Evergreen Quickstart + Community GPU Reports):**
+  - Added boundary measurements on `M5 Pro 48 GiB`: `24 GB Mac` (`LookAtMyQuant-14.7GB` in `lamq 0.7.0` vs `Splash 1.8.0` `UD-Q2_K_XL / UD-IQ3_XXS`), GUI (`LM Studio` `llama.cpp@2.86.1`), `kapitsa 0.2.45` (`Qwen3.8-Flash-Next Q2_0`), fresh `llama.cpp b13171` Metal, and `Splash 1.8.0` context-retention audit (`12/12` = `156/156` checks PASS).
+  - Added `boolkin` (`RTX 3070 8 GB`) + 5 community GPU reports (`RTX 3060 / 5070 Ti / 2×3090`, `RX 7900 XTX`, `AMD Strix Halo`), plus evergreen [`LOCAL_AI_QUICKSTART.md`](LOCAL_AI_QUICKSTART.md) and [`LOCAL_AI_QUICKSTART.ru.md`](LOCAL_AI_QUICKSTART.ru.md).
+- **`2026-12-10` — v1.4 (`Splash 1.8.0`, `uzu 0.7.13`, `oMLX 0.8.6rc1` re-benchmark `N=3` + Harbor `core_6` `single_run (N=1)`):**
+  - Added dated `2026-12-10 (N=3)` benchmark results without altering `2026-12-08 (N=5)`: `oMLX 0.8.6rc1` (`DFlash2` + `adaptive_prefill_throttle`) now passes `120K` (`3/3` in `bf16` and `affine4`), `Splash 1.8.0` (`GGUF rev 3260a77d6f04` + `Inco DFlash2`) reaches `113.8–122.1 tok/s` (`int8`) and `24.18 GiB` `engine_peak` (`nvfp4`), and `uzu 0.7.13` (`0.21.0` `records` weights) holds `112.9–127.9 tok/s` (`21–22 GiB` fp) with `3/12` `Reprefill` still reproducing on truncated speed turns (`0` in Harbor).
+  - Added Harbor Terminal-Bench 2.1 `core_6` (`pi --effort high`, `single_run (N=1)`): `Splash 1.8.0` `4/6`, `uzu 0.7.13` `5/6`, `oMLX 0.8.6rc1` `4/6`.
+  - Added `Errata / Updates` (`llama.cpp b13156` vs `b13056` baseline, `RTX 2060 6 GiB` `Strata Compact` community note, `Basalt 0.7.2`, `LookAtMyQuant v0.6.2 / v0.7.0`).
 - **`2026-12-10` — v1.3 (RTX 4070 Ti follow-up: `thinking=high` + `max_tokens=8192` & same-quant `Q4`/`Q5` matrix):**
   - Updated the community `RTX 4070 Ti 12 GiB` `Strata` vs `Ollama` entry with follow-up controlled runs: once `thinking=high` and `max_tokens=8192` were enabled (initial `15/18` was caused by `thinking=off` / `4096`-token truncation on a `7,484`-token reply), `Strata` passed **`18/18`** on `UD-IQ4_XS` (`44.6 s`), `Q4` (`108.1 s`), and `Q5` (`130.1 s`) — roughly `~2×` faster than `Ollama` on matching quants (`182.6–247.2 s`, `0/18 → 17/18`) while utilizing all 8 CPU cores for offloaded weights. `xhigh` (`17/18`) again did not beat `high` (`18/18`).
 - **`2026-12-10` — v1.2 (First community NVIDIA GPU benchmarks):**
