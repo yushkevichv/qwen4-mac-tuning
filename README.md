@@ -155,6 +155,7 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 | Apple MacBook Pro 16" M3 Max | `36 GiB` Unified | `Ollama` / `LM Studio` (`MLX`) | `qwen4-35b-a3b-nvfp4` | — | **`57 tok/s`** | `36 GiB` Unified | Community report (`@vitaly-f`, `2026-12-12`, commenter-reported numbers) |
 | NVIDIA RTX 5060 + Ryzen 7 5700X | `8 GiB` VRAM + `32 GiB` DDR4 | `PolyStrata` | `Qwen 4` | — | **`60–90 tok/s`** in real coding (peak **`126 tok/s`**) | `8 GiB` VRAM + `32 GiB` DDR4 | Community report (`@yogiri_ru`, `2026-12-13`, commenter-reported numbers) |
 | NVIDIA RTX 3090 + `64 GiB` DDR4 | `24 GiB` VRAM + `64 GiB` DDR4 | `Strata` | `Qwen 4` (`Q3`) | — | **`200+ tok/s`** | `24 GiB` VRAM + `64 GiB` DDR4 | Community report (`@pavelandreev_`, `2026-12-13`, commenter-reported numbers) |
+| NVIDIA RTX 5080 + Ryzen 9 9950X3D | `16 GiB` VRAM + `64 GiB` DDR5 | `Basalt` (Blackwell) | `Qwen 4` | — | avg **`260–360 tok/s`** (peak up to **`560 tok/s`**) | `16 GiB` VRAM + `64 GiB` DDR5 | Community report (`@ForwardGT`, `2026-12-14`, commenter-reported numbers) |
 | *Your setup* | *...* | *...* | *...* | *...* | *...* | *...* | *From comments* |
 
 ---
@@ -181,6 +182,8 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 
 ## Changelog
 
+- **`2026-12-14` — v1.7 (Community RTX 5080 / Basalt Report):**
+  - Added `@ForwardGT` community report: `NVIDIA RTX 5080 16 GiB + Ryzen 9 9950X3D + 64 GiB DDR5` on `Basalt` (`260–360 tok/s` average, up to `560 tok/s` peak).
 - **`2026-12-13` — v1.6 (Community Mac & GPU Benchmarks Update):**
   - Added 5 community hardware reports from YouTube comments: `M4 Max` (`uzu`, `160.56 tok/s`), `M2 Max 64 GiB` (`Strata Ultra 256K`, avg `57 tok/s`), `M3 Max 36 GiB` (`qwen4-35b-a3b-nvfp4`, `57 tok/s`), `RTX 5060 8 GiB + Ryzen 7 5700X` (`PolyStrata`, `60–90 tok/s`, peak `126 tok/s`), and `RTX 3090 + 64 GiB DDR4` (`Strata Q3`, `200+ tok/s`).
 - **`2026-12-11` — v1.5 (Boundary Tests A–D + Evergreen Quickstart + Community GPU Reports):**
