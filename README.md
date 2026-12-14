@@ -156,6 +156,7 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 | NVIDIA RTX 5060 + Ryzen 7 5700X | `8 GiB` VRAM + `32 GiB` DDR4 | `PolyStrata` | `Qwen 4` | — | **`60–90 tok/s`** in real coding (peak **`126 tok/s`**) | `8 GiB` VRAM + `32 GiB` DDR4 | Community report (`@yogiri_ru`, `2026-12-13`, commenter-reported numbers) |
 | NVIDIA RTX 3090 + `64 GiB` DDR4 | `24 GiB` VRAM + `64 GiB` DDR4 | `Strata` | `Qwen 4` (`Q3`) | — | **`200+ tok/s`** | `24 GiB` VRAM + `64 GiB` DDR4 | Community report (`@pavelandreev_`, `2026-12-13`, commenter-reported numbers) |
 | NVIDIA RTX 5080 + Ryzen 9 9950X3D | `16 GiB` VRAM + `64 GiB` DDR5 | `Basalt` (Blackwell) | `Qwen 4` | — | avg **`260–360 tok/s`** (peak up to **`560 tok/s`**) | `16 GiB` VRAM + `64 GiB` DDR5 | Community report (`@ForwardGT`, `2026-12-14`, commenter-reported numbers) |
+| Apple MacBook Air M5 | `24 GiB` Unified | `Splash 1.8.0` + `Hermes 1.0.3` (default settings) | `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` | `256K` | **`45–66 tok/s`** (slows as context fills; earlier `Magnitude + zcode` at `512K`: `19 tok/s`) | `24 GiB` Unified | Community report (`@VitaliyHAN`, `2026-12-14`, commenter-reported numbers) |
 | *Your setup* | *...* | *...* | *...* | *...* | *...* | *...* | *From comments* |
 
 ---
@@ -182,6 +183,8 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 
 ## Changelog
 
+- **`2026-12-14` — v1.8 (Community 24 GiB MacBook Air M5 Report):**
+  - Added `@VitaliyHAN` community report: `MacBook Air M5 24 GiB` on `Splash 1.8.0 + Hermes 1.0.3` with `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` (`256K` ctx, `45–66 tok/s`).
 - **`2026-12-14` — v1.7 (Community RTX 5080 / Basalt Report):**
   - Added `@ForwardGT` community report: `NVIDIA RTX 5080 16 GiB + Ryzen 9 9950X3D + 64 GiB DDR5` on `Basalt` (`260–360 tok/s` average, up to `560 tok/s` peak).
 - **`2026-12-13` — v1.6 (Community Mac & GPU Benchmarks Update):**
