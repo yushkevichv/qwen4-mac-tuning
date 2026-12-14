@@ -155,6 +155,7 @@
 | NVIDIA RTX 3090 + `64 ГБ` DDR4 | `24 ГБ` VRAM + `64 ГБ` DDR4 | `Strata` | `Qwen 4` (`Q3`) | — | **`200+ tok/s`** | `24 ГБ` VRAM + `64 ГБ` DDR4 | Отчёт сообщества (`@pavelandreev_`, `2026-12-13`, цифры автора комментария) |
 | NVIDIA RTX 5080 + Ryzen 9 9950X3D | `16 ГБ` VRAM + `64 ГБ` DDR5 | `Basalt` (Blackwell) | `Qwen 4` | — | средн. **`260–360 tok/s`** (пик до **`560 tok/s`**) | `16 ГБ` VRAM + `64 ГБ` DDR5 | Отчёт сообщества (`@ForwardGT`, `2026-12-14`, цифры автора комментария) |
 | Apple MacBook Air M5 | `24 ГБ` Unified | `Splash 1.8.0` + `Hermes 1.0.3` (дефолт) | `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` | `256K` | **`45–66 tok/s`** (проседает по мере заполнения контекста; ранее в `Magnitude + zcode` на `512K`: `19 tok/s`) | `24 ГБ` Unified | Отчёт сообщества (`@VitaliyHAN`, `2026-12-14`, цифры автора комментария) |
+| Apple MacBook Pro M3 Pro | `36 ГБ` Unified | `oMLX 0.8.6rc2` (`Use external engine: Splash`) | `Qwen4-35B-A3B-oQ4e-mtp` | `64K` | `2.50 с` TTFT / средн. **`50.1 tok/s`** (`cache 87.9%` / `8 567` tok; всего `12 254` tok за `51.3 с`) | `36 ГБ` Unified | Отчёт сообщества (`@nikaberidze6129`, `2026-12-15`, цифры автора комментария) |
 | *Ваша связка* | *...* | *...* | *...* | *...* | *...* | *...* | *Из комментариев* |
 
 ---
@@ -181,6 +182,8 @@
 
 ## Журнал изменений (Changelog)
 
+- **`2026-12-15` — v1.9 (отчёт сообщества по M3 Pro 36 ГБ на `oMLX 0.8.6rc2` + `Splash`):**
+  - Добавлен замер `@nikaberidze6129`: `M3 Pro 36 ГБ`, `oMLX 0.8.6rc2` (`Use external engine: Splash`), `Qwen4-35B-A3B-oQ4e-mtp`, `64K` (`50.1 tok/s` средн., `2.50 с` TTFT, `87.9%` кэша).
 - **`2026-12-14` — v1.8 (отчёт сообщества по 24 ГБ MacBook Air M5):**
   - Добавлен замер `@VitaliyHAN`: `MacBook Air M5 24 ГБ` на `Splash 1.8.0 + Hermes 1.0.3` с `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` (`256K` контекст, `45–66 tok/s`).
 - **`2026-12-14` — v1.7 (отчёт сообщества по RTX 5080 / Basalt):**

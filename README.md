@@ -157,6 +157,7 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 | NVIDIA RTX 3090 + `64 GiB` DDR4 | `24 GiB` VRAM + `64 GiB` DDR4 | `Strata` | `Qwen 4` (`Q3`) | — | **`200+ tok/s`** | `24 GiB` VRAM + `64 GiB` DDR4 | Community report (`@pavelandreev_`, `2026-12-13`, commenter-reported numbers) |
 | NVIDIA RTX 5080 + Ryzen 9 9950X3D | `16 GiB` VRAM + `64 GiB` DDR5 | `Basalt` (Blackwell) | `Qwen 4` | — | avg **`260–360 tok/s`** (peak up to **`560 tok/s`**) | `16 GiB` VRAM + `64 GiB` DDR5 | Community report (`@ForwardGT`, `2026-12-14`, commenter-reported numbers) |
 | Apple MacBook Air M5 | `24 GiB` Unified | `Splash 1.8.0` + `Hermes 1.0.3` (default settings) | `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` | `256K` | **`45–66 tok/s`** (slows as context fills; earlier `Magnitude + zcode` at `512K`: `19 tok/s`) | `24 GiB` Unified | Community report (`@VitaliyHAN`, `2026-12-14`, commenter-reported numbers) |
+| Apple MacBook Pro M3 Pro | `36 GiB` Unified | `oMLX 0.8.6rc2` (`Use external engine: Splash`) | `Qwen4-35B-A3B-oQ4e-mtp` | `64K` | `2.50 s` TTFT / avg **`50.1 tok/s`** (`cache 87.9%` / `8,567` tok; total `12,254` tok in `51.3 s`) | `36 GiB` Unified | Community report (`@nikaberidze6129`, `2026-12-15`, commenter-reported numbers) |
 | *Your setup* | *...* | *...* | *...* | *...* | *...* | *...* | *From comments* |
 
 ---
@@ -183,6 +184,8 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 
 ## Changelog
 
+- **`2026-12-15` — v1.9 (Community M3 Pro 36 GiB `oMLX 0.8.6rc2` + `Splash` Report):**
+  - Added `@nikaberidze6129` community report: `M3 Pro 36 GiB` on `oMLX 0.8.6rc2` (`Use external engine: Splash`) with `Qwen4-35B-A3B-oQ4e-mtp` at `64K` (`50.1 tok/s` avg, `2.50 s` TTFT, `87.9%` cache hit).
 - **`2026-12-14` — v1.8 (Community 24 GiB MacBook Air M5 Report):**
   - Added `@VitaliyHAN` community report: `MacBook Air M5 24 GiB` on `Splash 1.8.0 + Hermes 1.0.3` with `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` (`256K` ctx, `45–66 tok/s`).
 - **`2026-12-14` — v1.7 (Community RTX 5080 / Basalt Report):**
