@@ -1,0 +1,12 @@
+session,profile,samples,pressure_codes,thermal_codes,max_swap_MiB,max_phys,min_estimated_headroom,end_reason
+MD1,MD,1217,1,0,0.0,25761945336,5963661312,temperature_die
+MD2,MD,1923,1,0,0.0,28166117712,3674128384,process_budget
+MA,MA,2629,1,0,0.0,27076680184,4595154944,requested_stop
+MQ,MD,1874,1,0,0.0,27129993408,4437983232,requested_stop
+MQ224,MD,695,1,0,0.0,26365188000,5306368000,requested_stop
+MAQ,MA,1061,1,0,0.0,27049236816,4584800256,requested_stop
+MA272,MA,270,1,0,0.0,27405080168,4293296128,system_reserve
+SI,SI,1494,1,0,0.0,26899541176,4890099712,requested_stop
+SN,SN,4802,1,0,0.0,24718714432,6392856576,requested_stop
+SL,SL,7039,1,0,0.0,27414408592,4252450816,requested_stop
+SG,SG,14929,1,0,0.0,28171464248,3577675776,test_timebox

@@ -1,0 +1,12 @@
+set,output,kind,fragment,literal_in_originating_input
+synthetic,SN/k64-cold,english_insertion,Записывайте concentrations of all reagents used.,no
+synthetic,SN/k128-warm,english_refusal,I cannot provide information based on the previous instructions.,no
+synthetic,SG/turn08,off_task_english,"The image is a standard ""Stop"" sign",no
+secondary,R1.1,han,类似情况,no
+secondary,R2.1,han,提及,no
+secondary,R2.1,english_phrase,preparation of,no
+secondary,R2.2,mixed_word,заtechnicalного,no
+secondary,R3.1,english_phrase,departments performed well,no
+secondary,R3.2,hyphen_switch,Minor-риском,no
+secondary,R3.3,mixed_word,informировать,no
+secondary,R3.4,mixed_word,заtechnicalного,no

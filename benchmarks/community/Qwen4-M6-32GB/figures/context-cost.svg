@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="680" viewBox="0 0 1160 680" role="img"><title>Qwen4 on M6 • first input versus incremental context cost</title><rect width="1160" height="680" fill="#ffffff"/>
+<text x="36.0" y="50" font-family="DejaVu Sans, sans-serif" font-size="29" font-weight="700" fill="#14344a">Qwen4-35B-A3B   /   Mac mini M6, 32 GiB</text>
+<text x="36.0" y="82" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#415768">Two different workloads   •   one observation per point   •   K = 1,024 tokens</text>
+<rect x="36" y="104" width="1088.00" height="2" fill="#c5d7e2" rx="3"/>
+<text x="36.0" y="145" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#14344a">01    First response at 128K</text>
+<text x="36.0" y="172" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#415768">TTFT, seconds   /   lower is better</text>
+<text x="620.0" y="145" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#14344a">02    Growing prefix, +16K per probe</text>
+<text x="620.0" y="172" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#415768">Active KV read, GiB   /   Splash NVFP4, 26G</text>
+<text x="36.0" y="220" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#14344a">Mirai-M   /   DFlash</text>
+<text x="308.0" y="220" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#415768">decode 64.2 tok/s</text>
+<rect x="36" y="231" width="386.00" height="19" fill="#ebf1f6" rx="3"/>
+<rect x="36" y="231" width="221.42" height="19" fill="#14344a" rx="3"/>
+<text x="435.0" y="248" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#14344a">57.36 s</text>
+<text x="36.0" y="302" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#14344a">Mirai-M   /   AR</text>
+<text x="308.0" y="302" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#415768">decode 46.2 tok/s</text>
+<rect x="36" y="313" width="386.00" height="19" fill="#ebf1f6" rx="3"/>
+<rect x="36" y="313" width="220.32" height="19" fill="#44629f" rx="3"/>
+<text x="435.0" y="330" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#44629f">57.08 s</text>
+<text x="36.0" y="384" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#14344a">Splash   /   NVFP4</text>
+<text x="308.0" y="384" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#415768">decode 59.1 tok/s</text>
+<rect x="36" y="395" width="386.00" height="19" fill="#ebf1f6" rx="3"/>
+<rect x="36" y="395" width="371.63" height="19" fill="#00796e" rx="3"/>
+<text x="435.0" y="412" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#00796e">96.28 s</text>
+<text x="36.0" y="466" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#14344a">Splash   /   INT8</text>
+<text x="308.0" y="466" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#415768">decode 60.8 tok/s</text>
+<rect x="36" y="477" width="386.00" height="19" fill="#ebf1f6" rx="3"/>
+<rect x="36" y="477" width="382.84" height="19" fill="#ac4909" rx="3"/>
+<text x="435.0" y="494" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#ac4909">99.18 s</text>
+<text x="620.0" y="220" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#14344a">256K zone</text>
+<text x="862.0" y="220" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#415768">TTFT 14.20 s</text>
+<rect x="620" y="231" width="354.00" height="19" fill="#ebf1f6" rx="3"/>
+<rect x="620" y="231" width="0.00" height="19" fill="#00796e" rx="3"/>
+<text x="991.0" y="248" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#00796e">0.00 GiB</text>
+<text x="620.0" y="302" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#14344a">512K zone</text>
+<text x="862.0" y="302" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#415768">TTFT 17.35 s</text>
+<rect x="620" y="313" width="354.00" height="19" fill="#ebf1f6" rx="3"/>
+<rect x="620" y="313" width="0.00" height="19" fill="#00796e" rx="3"/>
+<text x="991.0" y="330" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#00796e">0.00 GiB</text>
+<text x="620.0" y="384" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#14344a">768K zone</text>
+<text x="862.0" y="384" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#415768">TTFT 21.18 s</text>
+<rect x="620" y="395" width="354.00" height="19" fill="#ebf1f6" rx="3"/>
+<rect x="620" y="395" width="153.33" height="19" fill="#00796e" rx="3"/>
+<text x="991.0" y="412" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#00796e">6.50 GiB</text>
+<text x="620.0" y="466" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#14344a">992K zone</text>
+<text x="862.0" y="466" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#415768">TTFT 23.96 s</text>
+<rect x="620" y="477" width="354.00" height="19" fill="#ebf1f6" rx="3"/>
+<rect x="620" y="477" width="336.62" height="19" fill="#00796e" rx="3"/>
+<text x="991.0" y="494" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#00796e">14.26 GiB</text>
+<text x="36.0" y="552" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#415768">Same initial messages; 160 output tokens.</text>
+<text x="36.0" y="577" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#415768">Cached: Mirai 0, Splash 160. Not engine load time.</text>
+<text x="620.0" y="552" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#415768">Shared history. Appends follow +1K and +4K.</text>
+<text x="620.0" y="577" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#415768">Engine counter, not total physical SSD reads.</text>
+<rect x="36" y="604" width="1088.00" height="2" fill="#c5d7e2" rx="3"/>
+<text x="36.0" y="644" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#14344a">15 Dec 2026    /    Mirai 0.7.14   •   Splash 1.8.1    /    data/engine-comparison.csv  +  data/growth.csv</text>
+</svg>

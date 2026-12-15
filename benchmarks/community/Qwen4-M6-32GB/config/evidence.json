@@ -1,0 +1,112 @@
+{
+  "platform": {
+    "platform": "Mac mini, Apple M6",
+    "memory_bytes": 34359738368,
+    "os": "macOS 27.2.1 (26B131)",
+    "GPU_cores_reported_by_Splash": 12,
+    "external_storage": "2 TB NVMe, OWC Express 1M2 40G, APFS",
+    "wired_limit_mib_observed": 29696,
+    "swap": "managed by macOS",
+    "date": "2026-12-15",
+    "clock_note": "Local measurement day; host IDs and absolute times omitted."
+  },
+  "profiling_scope": "Saved isolated serial synthetic runs only; per-request and system counters not interchangeable.",
+  "Mirai": {
+    "server": "0.7.14",
+    "package": "Qwen4-35B-A3B-M",
+    "binary_sha256": "32fcd09c8c4eafec1a726448ab53f2d9e307dfa4ae339a62d2c664f25f576a0d",
+    "codec": "hanashi / qwen4",
+    "KV": "runtime default; no explicit KV switch or independently verified dtype",
+    "vision_tensor_count": 666,
+    "vision_payload_bytes": 468836352,
+    "mirai_m_speculator_tensors": 337,
+    "speculator_block_size": 16,
+    "speculator_vocab_size": 248320,
+    "speculator_target_layers": 40
+  },
+  "Splash": {
+    "version": "1.8.1",
+    "package": "UD-IQ4_XS",
+    "draft_architecture": "DFlash2DraftModel",
+    "draft_tensors": 81,
+    "draft_file_dtype": "BF16",
+    "shard_tensors": [
+      911,
+      1
+    ],
+    "second_shard": "per_layer_token_embd",
+    "activations": "bf16",
+    "cached_states": "int8",
+    "expert_placement": "16641 MiB in RAM",
+    "PLE_placement": "10986 MiB SSD-backed; 199 MiB row cache",
+    "plans_log_tokens": {
+      "SN": {
+        "resident": 602097,
+        "disk": 856064
+      },
+      "SI": {
+        "resident": 352241,
+        "disk": 570112
+      },
+      "SL": {
+        "resident": 602097,
+        "disk": 1048576
+      },
+      "SG": {
+        "resident": 767985,
+        "disk": 1048576
+      }
+    },
+    "SG_status": {
+      ".memory_plan.model.memory.target_weights_bytes": "19895763968",
+      ".memory_plan.model.memory.draft_weights_bytes": "406208512",
+      ".memory_plan.model.memory.vision_weights_bytes": "0",
+      ".memory_plan.budget.context_bounds.resident": "767985",
+      ".images.encodes": "0",
+      ".images.arena_bytes": "0",
+      ".images.cached_bytes": "0",
+      ".vision": "False",
+      ".image_cache.budget_bytes": "268435456"
+    },
+    "SG_models": {
+      ".data[0].context_length": "1048576",
+      ".data[0].vision": "False",
+      ".data[0].input_modalities[0]": "text"
+    },
+    "SG_final_metrics": {
+      "splash_disk_limit_bytes": 15032385536,
+      "splash_disk_write_budget_bytes": 14400576593,
+      "splash_disk_spilled_kv_read_bytes_total": 149578952960
+    },
+    "SL_end_write_budget_bytes": 0,
+    "SL_shutdown_evidence": "One restore point not written at stop due to exhausted write allowance (server log).",
+    "SG_client_summary": {
+      "elapsed": 1147.4373750686646,
+      "first": 225,
+      "turns": 28,
+      "probes": 12,
+      "reason": "complete",
+      "final": 1037801
+    }
+  },
+  "checks": {
+    "offline_message_and_tools_hash_pairs_verified": 158,
+    "not_reconstructed": [
+      "SI/a128-6",
+      "SL/a128-6"
+    ],
+    "tool_call_receipts": 4,
+    "limit_prompt_case": "SL/q1024-cold",
+    "expected_and_returned": "СЕВЕР-674|МОСТ-314|ЛЕС-7915",
+    "failures": {
+      "SN/k128-warm": "Refused the one-word check after successful retrieval.",
+      "SG/turn08": "Expected D25971; described a Stop sign in text instead. No image supplied."
+    },
+    "flags": [
+      "SL/q768-gen: repetitive response, not representative",
+      "SL/q1024-gen: unverified, excluded",
+      "MQ/qa256: 3/5 steps attempted, memory admission",
+      "MA272: stopped on reserve before completion"
+    ]
+  }
+}

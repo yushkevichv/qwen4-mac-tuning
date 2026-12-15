@@ -98,6 +98,7 @@
    - **Issue [`trymirai/uzu#1411`](https://github.com/trymirai/uzu/issues/1411)** — **открыт**, содержит минимальное воспроизведение для новой архитектуры модуля.
    - **Практический совет сейчас:** в `uzu` оставляйте достаточный запас `max_tokens`, чтобы ответы не обрывались на полуслове.
 4. **Антипаттерн клиента (`Splash`, `oMLX`, `llama.cpp`):** динамическое добавление массива `tools` только со 2-го хода сбрасывало **`99.5–100%`** префиксного кэша на всех трёх движках (`+60–160 с` повторного prefill на `120K`). Всегда передавайте стабильный список `tools` с первого шага.
+5. **Независимое подтверждение сообщества ([Issue `#1`](https://github.com/yushkevichv/qwen4-mac-tuning/issues/1), `@ovudod74`, `Mac mini M6 32 GiB`):** на коротком кейсе `cut64` (64 выходных токена) оба режима `Mirai 0.7.14` сбрасывали кэш в **`0`** после `finish_reason=length` (против **`7 548`** после `stop`), тогда как оба режима `Splash 1.8.1` держали **`7 520`** в обоих случаях (на более длинных промптах проявлялось не всегда); изменение описания `tools` обнуляло кэш во всех четырёх конфигурациях.
 
 ---
 
@@ -156,7 +157,9 @@
 | NVIDIA RTX 5080 + Ryzen 9 9950X3D | `16 ГБ` VRAM + `64 ГБ` DDR5 | `Basalt` (Blackwell) | `Qwen 4` | — | средн. **`260–360 tok/s`** (пик до **`560 tok/s`**) | `16 ГБ` VRAM + `64 ГБ` DDR5 | Отчёт сообщества (`@ForwardGT`, `2026-12-14`, цифры автора комментария) |
 | Apple MacBook Air M5 | `24 ГБ` Unified | `Splash 1.8.0` + `Hermes 1.0.3` (дефолт) | `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` | `256K` | **`45–66 tok/s`** (проседает по мере заполнения контекста; ранее в `Magnitude + zcode` на `512K`: `19 tok/s`) | `24 ГБ` Unified | Отчёт сообщества (`@VitaliyHAN`, `2026-12-14`, цифры автора комментария) |
 | Apple MacBook Pro M3 Pro | `36 ГБ` Unified | `oMLX 0.8.6rc2` (`Use external engine: Splash`) | `Qwen4-35B-A3B-oQ4e-mtp` | `64K` | `2.50 с` TTFT / средн. **`50.1 tok/s`** (`cache 87.9%` / `8 567` tok; всего `12 254` tok за `51.3 с`) | `36 ГБ` Unified | Отчёт сообщества (`@nikaberidze6129`, `2026-12-15`, цифры автора комментария) |
-| Apple Mac mini M6 + внешн. NVMe `2 ТБ` (`OWC Express 1M2 40G`) | `32 ГБ` Unified | `Splash 1.8.1` (`NVFP4` KV, text-only, persistent cache на внешн. NVMe, `26 GiB` под движок) | `Qwen4-35B-A3B UD-IQ4_XS` + `DFlash2` | до `1M` (`1 048 150` макс. / `1 037 801` накопит. с `225` tok) | `0.603 с` TTFT (восст. `130 848` tok); медиана **`66.7`** (`512K`), **`62.4`** (`768K`), **`52.5 tok/s`** (`992K`); агентный тест `512K` (7 шагов + tools) **`7/7 PASS`**; prefix cache `28/28` | `26 GiB` движок (`Swap 0`, `Normal`; запись `21.22 MiB` внут. SSD / `11.85 GiB` внешн. NVMe) | Отчёт сообщества (`@oleg7412`, `2026-12-15`, цифры автора комментария): активное чтение KV с NVMe с `~750K`; оптимум для `Hermes` — `256K–512K` (расш. до `768K`, `1M` работает) |
+| Apple Mac mini M6 (12 GPU) + внешн. NVMe `2 ТБ` (`OWC Express 1M2 40G`) | `32 ГБ` Unified | `Mirai 0.7.14` vs `Splash 1.8.1` (`temp=0`, `seed=8317`, `reasoning=off`, единый промпт `128K`) | `Mirai-M` (`DFlash` / `AR`) vs `UD-IQ4_XS` + `DFlash2` (`NVFP4` / `INT8` KV) | `128K` (`130 681` вход / `160` выход, холодный) | `Mirai DFlash`: `57.36 с` TTFT (`2 289.5 t/s`) / **`64.2 tok/s`** (`AR`: `57.08 с` / **`46.2 tok/s`**); `Splash NVFP4`: `96.28 с` (`1 357.5 t/s`) / **`59.1 tok/s`** (`INT8`: `99.18 с` / **`60.8 tok/s`**) | `32 ГБ` Unified | Сообщество ([`#1`](https://github.com/yushkevichv/qwen4-mac-tuning/issues/1), `@ovudod74` / `@oleg7412`, `2026-12-15`, `N=1`, [отчёт](benchmarks/community/Qwen4-M6-32GB/REPORT.ru.md)): сравнение стеков (разные пакеты весов/черновиков/кэша); в `Mirai` на `cut64` кэш упал в `0` после `length` |
+| Apple Mac mini M6 (12 GPU) + внешн. NVMe `2 ТБ` (`OWC Express 1M2 40G`) | `32 ГБ` Unified | `Splash 1.8.1`, профиль `SL` (`25G` RAM / `12G` disk KV / лимит записи `64G`, `NVFP4` KV, `--language-only`, `--persistent-cache`) | `Qwen4-35B-A3B UD-IQ4_XS` + `DFlash2` | **Макс. полный tool-тест:** `512K` · **Cached max:** `1 048 150` (`1 048 127` вход: `786 208` из кэша + `261 919` новых, `23` выход; **не холодный**) | 7-шаговый tool-тест на `512K` **`7/7 PASS`** (первый TTFT `459.34 с`, всего `463.92 с`); расширение до `1M`: TTFT `361.72 с` (проверка 3 кодов ок; длинная генерация не проверялась); восст. `130 848` tok с диска: `0.603 с` TTFT | Бюджет `25G` + внешн. NVMe (`PLE` и persistent KV на диске) | Сообщество ([`#1`](https://github.com/yushkevichv/qwen4-mac-tuning/issues/1), `@ovudod74` / `@oleg7412`, `2026-12-15`, `N=1`, [отчёт](benchmarks/community/Qwen4-M6-32GB/REPORT.ru.md)): отдельный прогон от `SG` ниже; полный tool-тест выше `512K` не запускался |
+| Apple Mac mini M6 (12 GPU) + внешн. NVMe `2 ТБ` (`OWC Express 1M2 40G`) | `32 ГБ` Unified | `Splash 1.8.1`, профиль `SG` (`26G` RAM / `14G` disk KV / лимит записи `96G`, `NVFP4` KV, `--language-only`, `--persistent-cache`) | `Qwen4-35B-A3B UD-IQ4_XS` + `DFlash2` | **Непрерывный рост:** `225 → 1 037 801` tok (`28` добавлений, text-only) | Медиана decode по 3 пробам (`N=1` каждая): **`61.8`** (`256K`), **`66.7`** (`512K`), **`62.4`** (`768K`), **`52.5 tok/s`** (`992K`); `+16K` TTFT `14.20 / 17.35 / 21.18 / 23.96 с`; prefix cache `28/28`, маркеры `27/28` (`12/12` проб) | Пик `26.24 GiB` group fp (`Swap 0`, `Normal`); запись `21.22 MiB` внут. SSD / `11.85 GiB` внешн. NVMe | Сообщество ([`#1`](https://github.com/yushkevichv/qwen4-mac-tuning/issues/1), `@ovudod74` / `@oleg7412`, `2026-12-15`, `N=1`, [отчёт](benchmarks/community/Qwen4-M6-32GB/REPORT.ru.md)): активное чтение KV с диска `0` (`≤512K`), `6.50 GiB` (`768K`), `14.26 GiB` (`992K` `+16K`), `4.81 GiB` на `+1K` возле `1M`; ориентир автора — `256–512K` (`768K` выборочно) |
 | *Ваша связка* | *...* | *...* | *...* | *...* | *...* | *...* | *Из комментариев* |
 
 ---
@@ -175,7 +178,9 @@
 ├── text_repair_recipe.ru.txt      # Строгий v2-промпт 2-го прохода для русского + diff-пример (RU)
 ├── benchmarks/
 │   ├── summary_tables.md          # Full benchmark tables (English)
-│   └── summary_tables.ru.md       # Полные таблицы: 6 движков, KV, Smart Zone 145.5K, N=5 (RU)
+│   ├── summary_tables.ru.md       # Полные таблицы: 6 движков, KV, Smart Zone 145.5K, N=5 (RU)
+│   └── community/
+│       └── Qwen4-M6-32GB/         # Архив из Issue #1 без изменений (@ovudod74): EN/RU, 164 вызова CSV, verify.py
 └── LICENSE                        # MIT
 ```
 
@@ -183,6 +188,10 @@
 
 ## Журнал изменений (Changelog)
 
+- **`2026-12-15` — v1.11 (архив из Issue `#1` и разделение строк Mac mini M6 `32 ГБ`):**
+  - Добавлен полный пакет материалов `@ovudod74` / `@oleg7412` без изменений в [`benchmarks/community/Qwen4-M6-32GB/`](benchmarks/community/Qwen4-M6-32GB/REPORT.ru.md) (отчёты EN/RU, CSV на 164 вызова, телеметрия, `SHA256SUMS.txt` проверен через `python3 -IB scripts/verify.py`; из [Issue `#1`](https://github.com/yushkevichv/qwen4-mac-tuning/issues/1)).
+  - Одна строка M6 из `v1.10` разбита на три отдельных `N=1` прогона (`128K` `Mirai 0.7.14` vs `Splash 1.8.1`, `SL` `25G` и `SG` `26G`), чтобы `cached max`, `continuous growth` и `макс. полный tool-тест` не смешивались, а `1M` был явно помечен как частично кэшированный (не холодный).
+  - В раздел про префиксный кэш добавлена ссылка на независимое подтверждение (`Mirai 0.7.14` на `cut64` сбрасывает кэш в `0` после `length`, смена `tools` обнуляет кэш во всех 4 стеках).
 - **`2026-12-15` — v1.10 (отчёт сообщества по Mac mini M6 32 ГБ + внешний NVMe до `1M` контекста):**
   - Добавлен замер `@oleg7412`: `Mac mini M6 32 ГБ` + `OWC Express 1M2 40G` (`2 ТБ` NVMe), `Splash 1.8.1` (`NVFP4` KV, text-only, `26 GiB` под движок, persistent cache на внешнем NVMe), `Qwen4-35B-A3B UD-IQ4_XS + DFlash2` — до `1 048 150` tok (`66.7 tok/s` на `512K`, `62.4` на `768K`, `52.5` на `992K`, `7/7 PASS` 7-шаговый агентный тест на `512K`, `0.603 с` TTFT при восстановлении `130 848` tok, `Swap 0`, запись `21.22 MiB` на внутренний SSD / `11.85 GiB` на внешний NVMe).
 - **`2026-12-15` — v1.9 (отчёт сообщества по M3 Pro 36 ГБ на `oMLX 0.8.6rc2` + `Splash`):**

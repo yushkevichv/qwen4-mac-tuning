@@ -1,0 +1,2 @@
+window_s,client_growth_s,samples,normal,nominal,max_swap_MiB,peak_phys_B,max_compressed_B,min_estimated_headroom_B,swap_in_delta,swap_out_delta,internal_read_B,internal_write_B,external_read_B,external_write_B,internal_read_peak_Bps,internal_write_peak_Bps,external_read_peak_Bps,external_write_peak_Bps
+1148.3760149478912,1147.4373750686646,5038,5038,5038,0.0,28171464248,622755840,3577675776,0,0,8167424,22253568,226734125056,12726349824,5235634.85352364,18378883.72719678,3638744324.5071096,1927418696.4922836
