@@ -156,6 +156,7 @@
 | NVIDIA RTX 5080 + Ryzen 9 9950X3D | `16 ГБ` VRAM + `64 ГБ` DDR5 | `Basalt` (Blackwell) | `Qwen 4` | — | средн. **`260–360 tok/s`** (пик до **`560 tok/s`**) | `16 ГБ` VRAM + `64 ГБ` DDR5 | Отчёт сообщества (`@ForwardGT`, `2026-12-14`, цифры автора комментария) |
 | Apple MacBook Air M5 | `24 ГБ` Unified | `Splash 1.8.0` + `Hermes 1.0.3` (дефолт) | `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` | `256K` | **`45–66 tok/s`** (проседает по мере заполнения контекста; ранее в `Magnitude + zcode` на `512K`: `19 tok/s`) | `24 ГБ` Unified | Отчёт сообщества (`@VitaliyHAN`, `2026-12-14`, цифры автора комментария) |
 | Apple MacBook Pro M3 Pro | `36 ГБ` Unified | `oMLX 0.8.6rc2` (`Use external engine: Splash`) | `Qwen4-35B-A3B-oQ4e-mtp` | `64K` | `2.50 с` TTFT / средн. **`50.1 tok/s`** (`cache 87.9%` / `8 567` tok; всего `12 254` tok за `51.3 с`) | `36 ГБ` Unified | Отчёт сообщества (`@nikaberidze6129`, `2026-12-15`, цифры автора комментария) |
+| Apple Mac mini M6 + внешн. NVMe `2 ТБ` (`OWC Express 1M2 40G`) | `32 ГБ` Unified | `Splash 1.8.1` (`NVFP4` KV, text-only, persistent cache на внешн. NVMe, `26 GiB` под движок) | `Qwen4-35B-A3B UD-IQ4_XS` + `DFlash2` | до `1M` (`1 048 150` макс. / `1 037 801` накопит. с `225` tok) | `0.603 с` TTFT (восст. `130 848` tok); медиана **`66.7`** (`512K`), **`62.4`** (`768K`), **`52.5 tok/s`** (`992K`); агентный тест `512K` (7 шагов + tools) **`7/7 PASS`**; prefix cache `28/28` | `26 GiB` движок (`Swap 0`, `Normal`; запись `21.22 MiB` внут. SSD / `11.85 GiB` внешн. NVMe) | Отчёт сообщества (`@oleg7412`, `2026-12-15`, цифры автора комментария): активное чтение KV с NVMe с `~750K`; оптимум для `Hermes` — `256K–512K` (расш. до `768K`, `1M` работает) |
 | *Ваша связка* | *...* | *...* | *...* | *...* | *...* | *...* | *Из комментариев* |
 
 ---
@@ -182,6 +183,8 @@
 
 ## Журнал изменений (Changelog)
 
+- **`2026-12-15` — v1.10 (отчёт сообщества по Mac mini M6 32 ГБ + внешний NVMe до `1M` контекста):**
+  - Добавлен замер `@oleg7412`: `Mac mini M6 32 ГБ` + `OWC Express 1M2 40G` (`2 ТБ` NVMe), `Splash 1.8.1` (`NVFP4` KV, text-only, `26 GiB` под движок, persistent cache на внешнем NVMe), `Qwen4-35B-A3B UD-IQ4_XS + DFlash2` — до `1 048 150` tok (`66.7 tok/s` на `512K`, `62.4` на `768K`, `52.5` на `992K`, `7/7 PASS` 7-шаговый агентный тест на `512K`, `0.603 с` TTFT при восстановлении `130 848` tok, `Swap 0`, запись `21.22 MiB` на внутренний SSD / `11.85 GiB` на внешний NVMe).
 - **`2026-12-15` — v1.9 (отчёт сообщества по M3 Pro 36 ГБ на `oMLX 0.8.6rc2` + `Splash`):**
   - Добавлен замер `@nikaberidze6129`: `M3 Pro 36 ГБ`, `oMLX 0.8.6rc2` (`Use external engine: Splash`), `Qwen4-35B-A3B-oQ4e-mtp`, `64K` (`50.1 tok/s` средн., `2.50 с` TTFT, `87.9%` кэша).
 - **`2026-12-14` — v1.8 (отчёт сообщества по 24 ГБ MacBook Air M5):**

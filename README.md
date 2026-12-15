@@ -158,6 +158,7 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 | NVIDIA RTX 5080 + Ryzen 9 9950X3D | `16 GiB` VRAM + `64 GiB` DDR5 | `Basalt` (Blackwell) | `Qwen 4` | — | avg **`260–360 tok/s`** (peak up to **`560 tok/s`**) | `16 GiB` VRAM + `64 GiB` DDR5 | Community report (`@ForwardGT`, `2026-12-14`, commenter-reported numbers) |
 | Apple MacBook Air M5 | `24 GiB` Unified | `Splash 1.8.0` + `Hermes 1.0.3` (default settings) | `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` | `256K` | **`45–66 tok/s`** (slows as context fills; earlier `Magnitude + zcode` at `512K`: `19 tok/s`) | `24 GiB` Unified | Community report (`@VitaliyHAN`, `2026-12-14`, commenter-reported numbers) |
 | Apple MacBook Pro M3 Pro | `36 GiB` Unified | `oMLX 0.8.6rc2` (`Use external engine: Splash`) | `Qwen4-35B-A3B-oQ4e-mtp` | `64K` | `2.50 s` TTFT / avg **`50.1 tok/s`** (`cache 87.9%` / `8,567` tok; total `12,254` tok in `51.3 s`) | `36 GiB` Unified | Community report (`@nikaberidze6129`, `2026-12-15`, commenter-reported numbers) |
+| Apple Mac mini M6 + `2 TB` ext. NVMe (`OWC Express 1M2 40G`) | `32 GiB` Unified | `Splash 1.8.1` (`NVFP4` KV, text-only, persistent cache on ext. NVMe, `26 GiB` engine mem) | `Qwen4-35B-A3B UD-IQ4_XS` + `DFlash2` | up to `1M` (`1,048,150` max / `1,037,801` cumulative from `225` tok) | `0.603 s` TTFT (restore `130,848` tok); median **`66.7`** (`512K`), **`62.4`** (`768K`), **`52.5 tok/s`** (`992K`); `512K` 7-step agent + tools **`7/7 PASS`**; prefix cache `28/28` | `26 GiB` engine (`Swap 0`, `Normal` pressure; writes `21.22 MiB` int. SSD / `11.85 GiB` ext. NVMe) | Community report (`@oleg7412`, `2026-12-15`, commenter-reported numbers): active NVMe KV reads start around `~750K`; author notes `256K–512K` optimal for `Hermes` (up to `768K` extended, `1M` works) |
 | *Your setup* | *...* | *...* | *...* | *...* | *...* | *...* | *From comments* |
 
 ---
@@ -184,6 +185,8 @@ Drop your Mac or GPU, RAM/VRAM, engine, quant/format, and measured `tok/s` (idea
 
 ## Changelog
 
+- **`2026-12-15` — v1.10 (Community Mac mini M6 32 GiB + External NVMe `1M` Context Report):**
+  - Added `@oleg7412` community report: `Mac mini M6 32 GiB` + `OWC Express 1M2 40G` (`2 TB` NVMe) on `Splash 1.8.1` (`NVFP4` KV, text-only, `26 GiB` engine memory, persistent cache on external NVMe) with `Qwen4-35B-A3B UD-IQ4_XS + DFlash2` — up to `1,048,150` tok (`66.7 tok/s` at `512K`, `62.4` at `768K`, `52.5` at `992K`, `7/7 PASS` 7-step agent test at `512K`, `0.603 s` TTFT restoring `130,848` tok, `Swap 0`, `21.22 MiB` internal SSD / `11.85 GiB` external NVMe writes).
 - **`2026-12-15` — v1.9 (Community M3 Pro 36 GiB `oMLX 0.8.6rc2` + `Splash` Report):**
   - Added `@nikaberidze6129` community report: `M3 Pro 36 GiB` on `oMLX 0.8.6rc2` (`Use external engine: Splash`) with `Qwen4-35B-A3B-oQ4e-mtp` at `64K` (`50.1 tok/s` avg, `2.50 s` TTFT, `87.9%` cache hit).
 - **`2026-12-14` — v1.8 (Community 24 GiB MacBook Air M5 Report):**
