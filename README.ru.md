@@ -2,7 +2,7 @@
 
 > 🌐 **[English](README.md)** | **Русский** | ⚡ **[Локальный ИИ с нуля без каши (`Quickstart`)](LOCAL_AI_QUICKSTART.ru.md)**
 >
-> **Видео (RU + EN аудиодорожки):** [«Разогнал Qwen 4 на Mac в 2.4 раза и решил главные проблемы»](https://youtu.be/f8EtOxqPnBs) — [канал Vitaly Yushkevich | Modern SWE & AI](https://www.youtube.com/@yushkevichv_swe) *([Выпуск 1: Qwen 4 vs GPT-6](https://youtu.be/f-xJf9gOPDg))*.
+> **Видео (RU + EN аудиодорожки):** [«6 кастомных сборок Qwen 4 против оригинала. Что оставил себе»](https://youtu.be/Aqkw879y4JE) · [«Разогнал Qwen 4 на Mac в 2.4 раза и решил главные проблемы»](https://youtu.be/f8EtOxqPnBs) — [канал Vitaly Yushkevich | Modern SWE & AI](https://www.youtube.com/@yushkevichv_swe) *([Выпуск 1: Qwen 4 vs GPT-6](https://youtu.be/f-xJf9gOPDg))*.
 
 ---
 

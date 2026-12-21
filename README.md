@@ -2,7 +2,7 @@
 
 > 🌐 **English** | **[Русский](README.ru.md)** | ⚡ **[Local AI From Scratch Without Bloat (`Quickstart`)](LOCAL_AI_QUICKSTART.md)**
 >
-> **Watch the video (EN & RU audio tracks):** [I Made Qwen 4 2.4x Faster on Mac & Fixed Its Biggest Issues](https://youtu.be/f8EtOxqPnBs) — [Vitaly Yushkevich | Modern SWE & AI](https://www.youtube.com/@yushkevichv_swe) *([Previous episode: Free Qwen 4 vs GPT-6](https://youtu.be/f-xJf9gOPDg))*.
+> **Watch the videos (EN & RU audio tracks):** [I Tested 6 Custom Qwen 4 Builds Against the Original](https://youtu.be/Aqkw879y4JE) · [I Made Qwen 4 2.4x Faster on Mac & Fixed Its Biggest Issues](https://youtu.be/f8EtOxqPnBs) — [Vitaly Yushkevich | Modern SWE & AI](https://www.youtube.com/@yushkevichv_swe) *([Episode 1: Free Qwen 4 vs GPT-6](https://youtu.be/f-xJf9gOPDg))*.
 
 Reproducible launch recipes, 6-engine benchmarks (`Ollama`, `llama.cpp`, `oMLX`, `Strata Metal`, `Splash`, `trymirai/uzu`), prefix-cache audit notes (`trymirai/uzu` PR [#1398](https://github.com/trymirai/uzu/pull/1398) closed before module rewrite + open Issue [#1411](https://github.com/trymirai/uzu/issues/1411)), `N=5` tuning checks, and a strict second-pass Russian text repair prompt for local `Qwen4-35B-A3B` on Apple Silicon (`MacBook Pro M5 Pro, 48 GiB`, `28 GiB` inference budget).
 
