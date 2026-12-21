@@ -4,83 +4,111 @@ VERIFIED LAUNCH COMMANDS FOR QWEN 4 (35B-A3B) ON MAC (APPLE SILICON)
 Russian version: run_recipes.ru.txt
 Executable script: run_recipes.sh
 
-Verified: 2026-12-10 (updated from 2026-12-09)
-Test bench: Apple MacBook Pro M5 Pro, 48 GiB RAM, macOS 27.0.1, 28 GiB inference memory budget.
+Verified: 2026-12-20 (v1.13; updated from 2026-12-10)
+Test bench: Apple MacBook Pro M5 Pro, 48 GiB RAM, macOS 27.0.1, 28 GiB inference memory budget (+ 18G probe for 24 GiB Macs).
 
 IMPORTANT NOTES BEFORE LAUNCHING:
 - Run ONE engine at a time (all examples listen on 127.0.0.1:18437).
 - These are verified starting configurations, not a universal optimum for every Mac.
 - Do not mix RSS, top phys_footprint, ollama ps (size_vram), and internal engine_peak on one scale.
 - Replace <path/to/...> placeholders with the actual model paths on your Mac.
+- For planned tasks (PLAN.md) and routine coding on Stock Qwen 4, pass reasoning_effort=low from your client (30/30 hidden -race tests and 4/6 on Harbor core6).
 
 -------------------------------------------------------------------------------
-1. trymirai/uzu 0.7.13 (Mirai-M 4-bit 0.21.0 weights, weights license: Apache-2.0)
+1. Splash 1.9.0 — Stock UD-Q4_K_M (open GGUF + Inco DFlash2, int8 KV)
 -------------------------------------------------------------------------------
-Fastest engine in our tests (112.9-127.9 tok/s in 2026-12-10 N=3, 130-138 tok/s
-in 2026-12-08 N=5, 21-23 GiB phys_footprint). Uses its own weights format (not
-GGUF/MLX); download trymirai/Qwen4-35B-A3B-M (0.21.0, ~31.4 GB) from HuggingFace
-via hf_xet (the built-in macOS downloader hit a 15-minute timeout on large files).
-Breaking change in 0.7.13 (backend 0.21.0): Layer 1 ngram_embedding changed from
-IntSpec (scales/weights/zero_points) to quantized.records — older 0.7.11 weights
-will not start.
-Note: the Apache-2.0 license applies to the Mirai-M weights package, not the uzu binary.
-Practical tip: keep generous max_tokens headroom (length-truncated replies still
-reproduced Reprefill cache resets in 3/12 warm turns in 0.7.13, vs 0 resets in
-Harbor; see open issue trymirai/uzu#1411).
-
-Command:
-mirai-aarch64-apple-darwin server --model <path/to/uzu-0.21.0> --host 127.0.0.1 --port 18437 --prefix-cache --verbose-file-log
-
--------------------------------------------------------------------------------
-2. Splash 1.8.0 (UD-Q4_K_M rev 3260a77d6f04 + Inco DFlash2, open GGUF, int8 KV)
--------------------------------------------------------------------------------
-Open GGUF runtime that passed speed (113.8-122.1 tok/s in 2026-12-10 N=3;
-108-112 tok/s in 1.7.6 2026-12-08 N=5), memory (24-25 GiB phys_footprint up to
-120K; 24.73 GiB engine_peak with int8, or 24.18 GiB with --kv-format nvfp4 at
-slower 120K TTFT), and Smart Zone up to 145.5K within the 28 GiB cap.
-Tips:
+Recommended open GGUF runtime: 112.3-118.6 tok/s on long prose (2026-12-20 N=3,
+120K cold prefill improved to 59.57 s, -16.8% vs 1.8.1), 156.2 tok/s on pure Go
+coding (--state-format bf16, N=3), 25.0 GiB phys_footprint (24.0 GiB with bf16),
+and 20/20 on PLAN.md in 184.7 s. Tips:
 - on your first run, remove `--offline` so Splash downloads weights from HuggingFace;
-- if you need Vision (mmproj-BF16 for screenshots/docs), remove `--language-only`.
+- if you need Vision (mmproj-BF16 for screenshots/docs), remove `--language-only`;
+- optional: `--state-format bf16` drops footprint to 24.0 GiB; `--gpu-share 75` or `50`
+  enables quiet Energy Mode (verified on 1.8.1: 78.8 and 52.6 tok/s at 2K).
 
 Command:
 splash serve --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M --language-only --offline --host 127.0.0.1 --port 18437 --max-memory 28G --max-context 160K --max-cache-disk 8G --max-concurrent-requests 1 --kv-format int8 --state-format fp32 --verify-rows all --no-webui --request-timeout 300
 
 -------------------------------------------------------------------------------
-3. oMLX 0.8.6rc1 (Qwen4-35B-A3B-oQ4e-mtp + RadixArk DFlash2)
+2. Splash 1.9.0 — Native 3-bit Jundot/Qwen4-35B-A3B-oQ3h-mtp (Trellis v2 + DFlash2)
 -------------------------------------------------------------------------------
-In 0.8.6rc1, adaptive_prefill_throttle replaced the 0.8.5 120K ABORT so both
-bf16 (91.07s TTFT, 68.39 tok/s) and affine4 (85.39s TTFT, 67.47 tok/s) pass
-120K within 27.0 GiB phys_footprint. In ~/.omlx/model_settings.json set:
+Best speed-to-memory ratio (2026-12-20):
+- 28G / 160K mode (32-48 GiB Macs): 117.8-133.8 tok/s (121.2 tok/s at 120K, 2.18x faster
+  than oMLX 0.8.6rc2) in just 20.0 GiB phys_footprint (-5 GiB vs Stock).
+- 18G / 70K mode (target for 24 GiB Macs; tested as an 18G memory-cap probe on the 48 GiB
+  bench): 106.7 tok/s at 2K and 101.5 tok/s at 64K in 17.0-18.0 GiB phys_footprint (Splash
+  keeps 81% of routed experts in RAM and streams 19% from SSD).
+Prerequisite when loading a local `--model-dir`: oQ3h ships tiktoken only, so cache the
+compatible tokenizer once:
+hf download Qwen/Qwen4-35B-A3B --revision c93e56b88723044caa5fb44d752795e41f7a0cc8 --include "tokenizer-compat/*"
+
+Command (32-48 GiB Mac, 20.0 GiB fp up to 120K):
+splash serve --model Jundot/Qwen4-35B-A3B-oQ3h-mtp --model-dir <path/to/oq3h> --draft-model <path/to/incoai--Qwen4-35B-A3B-DFlash2> --language-only --host 127.0.0.1 --port 18437 --max-memory 28G --max-context 160K --max-cache-disk 8G --max-concurrent-requests 1 --kv-format int8 --state-format fp32 --verify-rows all --no-webui --request-timeout 300
+
+Command (24 GiB Mac, 17.0-18.0 GiB fp up to 64K):
+splash serve --model Jundot/Qwen4-35B-A3B-oQ3h-mtp --model-dir <path/to/oq3h> --draft-model <path/to/incoai--Qwen4-35B-A3B-DFlash2> --language-only --host 127.0.0.1 --port 18437 --max-memory 18G --max-context 70K --max-cache-disk 8G --max-concurrent-requests 1 --kv-format int8 --state-format fp32 --verify-rows all --no-webui --request-timeout 300
+
+-------------------------------------------------------------------------------
+3. Splash 1.9.0 — CreeJee/Swift-Qwen4-35B-A3B-UD-Multilingual-Fix-GGUF (2026-12-20 v2.0)
+-------------------------------------------------------------------------------
+First tested build with 0 CJK and 0 Cyrillic-Latin hybrids in Russian prose
+(0/5 flagged on llama.cpp; 0 CJK / 0 hybrids on Splash 1.9.0 at 123.4 tok/s on 2K and
+128.0 tok/s on 64K, 24-25 GiB fp; 4/6 Harbor core6).
+Caveats: retains Swift's 16K <think> cap on sqlite-db-truncate; Dirty SQL 5/7.
+PLE shard 00002 is byte-identical to Unsloth (sha256 419b9385...).
+
+Command:
+splash serve --model CreeJee/Swift-Qwen4-35B-A3B-UD-Multilingual-Fix-GGUF:UD-Q4_K_M --model-dir <path/to/creejee_ud_q4_k_m> --draft-model <path/to/incoai--Qwen4-35B-A3B-DFlash2> --language-only --host 127.0.0.1 --port 18437 --max-memory 28G --max-context 160K --max-cache-disk 8G --max-concurrent-requests 1 --kv-format int8 --state-format fp32 --verify-rows all --no-webui --request-timeout 300
+
+-------------------------------------------------------------------------------
+4. trymirai/uzu 0.7.13 (Mirai-M 4-bit 0.21.0 weights, weights license: Apache-2.0)
+-------------------------------------------------------------------------------
+Fastest cold prefill and sustained prose in our tests (112.9-127.9 tok/s in 2026-12-10 N=3,
+130-138 tok/s in 2026-12-08 N=5, 21-23 GiB phys_footprint, 5/6 Harbor). Uses its own
+weights format (not GGUF/MLX); download trymirai/Qwen4-35B-A3B-M (0.21.0, ~31.4 GB)
+from HuggingFace via hf_xet.
+Breaking change in 0.7.13 (backend 0.21.0): Layer 1 ngram_embedding changed to
+quantized.records — older 0.7.11 weights will not start.
+Practical tip: keep generous max_tokens headroom (Reprefill cache resets still reproduced
+in 3/12 truncated warm turns vs 0 resets in Harbor; see trymirai/uzu#1411).
+
+Command:
+mirai-aarch64-apple-darwin server --model <path/to/uzu-0.21.0> --host 127.0.0.1 --port 18437 --prefix-cache --verbose-file-log
+
+-------------------------------------------------------------------------------
+5. oMLX 0.8.6rc2 / 0.8.7+ (oQ3h Trellis v2 or oQ4e-mtp + DFlash2)
+-------------------------------------------------------------------------------
+Benchmarked on oMLX 0.8.6rc2 (same CLI flags apply on 0.8.7+):
+- Jundot/Qwen4-35B-A3B-oQ3h-mtp + Inco DFlash2 (2026-12-14 N=3): 84.5 -> 55.5 tok/s
+  (2K -> 120K), 20.0 -> 25.0 GiB phys_footprint, 6/7 Dirty SQL, 20/20 PLAN.md, 4/6 Harbor.
+- Qwen4-35B-A3B-oQ4e-mtp + RadixArk DFlash2 (0.8.6rc1, 2026-12-10 N=3): 68.4 tok/s at
+  120K in 27.0 GiB phys_footprint (bf16 and affine4).
+In ~/.omlx/model_settings.json set:
 qwen4_ple_ssd_offload=true, dflash_enabled=true, mtp_enabled=false, and
-dflash_draft_model=<path/to/RadixArk--Qwen4-35B-A3B-Dflash2>.
+dflash_draft_model=<path/to/incoai--Qwen4-35B-A3B-DFlash2>.
 
 Command:
 omlx serve --headless --memory-guard-gb 28 --port 18437
 
 -------------------------------------------------------------------------------
-4. llama.cpp b13056 (UD-Q4_K_M, draft=2, PLE on-demand mmap by default)
+6. llama.cpp b13171 (UD-Q4_K_M / CreeJee MFix, draft=2, PLE on-demand mmap)
 -------------------------------------------------------------------------------
-In llama.cpp b13056, `-lzm auto` is enabled by default and reads needed rows of
-eligible tensors from disk on demand via mmap (no manual flag needed).
-Note: upstream b13156 (2026-12-10) added CUDA/Vulkan optimizations (#34164, #33007);
-our Mac Metal baseline here is b13056.
-Best starting speculation depth: `--spec-draft-n-max 2` (at 64K N=5: 59.81 tok/s
-vs 40.10 without MTP and 47.32 with draft=4).
-For 120K context, switch `-ctk f16 -ctv f16` to `-ctk q8_0 -ctv q8_0`
-(cuts KV+compute buffers from 11.00 GiB to 7.20 GiB with no speed drop).
+In llama.cpp (b13056 / b13171), `-lzm auto` is enabled by default and reads needed rows
+of PLE tensors from disk via mmap. Best starting speculation depth: `--spec-draft-n-max 2`.
+For 120K context, switch to `-ctk q8_0 -ctv q8_0` (cuts KV+compute buffers from 11.00 to
+7.20 GiB with no speed drop). Works with both Stock UD-Q4_K_M and CreeJee MFix.
 
 Command (baseline up to 70K):
 llama-server -m <path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf> --host 127.0.0.1 --port 18437 -c 70000 -np 1 -ngl 99 --flash-attn on -ctk f16 -ctv f16 --no-webui --no-reasoning-preserve --spec-type draft-mtp --spec-draft-n-max 2
 
-Variant for 120K context (8-bit KV cache):
-llama-server -m <path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf> --host 127.0.0.1 --port 18437 -c 128000 -np 1 -ngl 99 --flash-attn on -ctk q8_0 -ctv q8_0 --no-webui --no-reasoning-preserve --spec-type draft-mtp --spec-draft-n-max 2
+Variant for 120K context (8-bit KV cache, used in Exp 07-09):
+llama-server -m <path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf> --host 127.0.0.1 --port 18437 -c 131072 -np 1 -ngl 99 --flash-attn on -ctk q8_0 -ctv q8_0 -lzm auto --no-webui --no-reasoning-preserve --spec-type draft-mtp --spec-draft-n-max 2
 
 -------------------------------------------------------------------------------
-5. Ollama 0.40.21 (quick start with a 40K context ceiling)
+7. Ollama 0.40.21 (quick start with a 40K context ceiling)
 -------------------------------------------------------------------------------
-Verified memory-capped starting config: 32K context fit inside 28 GiB
-phys_footprint, while 64K pushed the process to 29-30 GiB (exact cutoff between
-32K and 64K was not measured). Watch system phys_footprint of the
+Verified memory-capped starting config: 32K context fit inside 28 GiB phys_footprint,
+while 64K pushed the process to 29-30 GiB. Watch system phys_footprint of the
 `ollama runner` process — `ollama ps` only reports size_vram.
 
 Command:

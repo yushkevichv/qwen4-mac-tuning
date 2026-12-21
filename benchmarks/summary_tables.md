@@ -2,7 +2,7 @@
 
 > 🌐 **English** | **[Русский](summary_tables.ru.md)** · [← Back to README.md](../README.md)
 >
-> All numbers come directly from primary experiment logs (`Exp 02`, `Exp 05`), `rebenchmark-2026-12-08` (`N=5`), and `rebenchmark-2026-12-10` (`N=3` + Harbor `core_6` `single_run (N=1)`).
+> All numbers come directly from primary experiment logs (`Exp 02`, `Exp 05`), `rebenchmark-2026-12-08` (`N=5`), `rebenchmark-2026-12-10` (`N=3` + Harbor `core_6` `single_run (N=1)`), `Exp 07` (`2026-12-14`), `Exp 08` (`2026-12-14`), and `Exp 09` (`2026-12-20`).
 > **Comparability rule:** series with different output lengths (`2,048` tok vs `150–256` tok), different memory metrics (`phys_footprint`, `RSS`, `ollama ps size_vram`, `Splash engine_peak`), and different units (`GiB` vs `GB`) are explicitly labeled and never mixed.
 
 ---
@@ -215,4 +215,74 @@
 | `RX 7900 XTX 24 GB` + `32 GB` RAM | Custom engine vs `Ollama` | — | **`107–115 tok/s`** (vs `45–60` in `Ollama`) | `@alex_shemor` *(community comment)* |
 | `AMD Strix Halo` (Windows) | `Unsloth Studio ROCm` + `Q8` | — | **`~40 tok/s`** | `@bali.ilya` *(community comment)* |
 | `2× RTX 3090` | `vLLM FP8 + MTP-1`, `PLE FP8` in RAM | — | **`160 tok/s`**, prefill **`6,000 t/s`** | `@250.aslan` *(community comment)* |
+
+---
+
+## 11. `2026-12-14` (`Exp 08`) & `2026-12-20` (`Exp 09`) Updates: `Splash 1.8.1 → 1.9.0` & 3-bit `oQ3h`
+
+> Separate dated series on the same `M5 Pro 48 GiB` (`macOS 27.0.1`, `28 GiB` budget, strictly `1` engine in RAM). The `2026-12-08 (N=5)` and `2026-12-10 (N=3)` baselines remain untouched. `Splash 1.9.0` changed its server log format to `tok/cycle` without legacy `engine_peak` lines, so memory is reported via system `phys_footprint`.
+
+### 11.1. Speed & Memory (`2K–120K`, `2,048` output tok, `thinking=off`, `int8` KV, matched `2026-12-10` inputs)
+
+| Runtime Stack (Series / `N`) | Bucket | Cold TTFT (s) | Client Decode `tok/s` (med, min..max) | Splash Decode | Warm TTFT (s) | Peak `phys_footprint` / notes |
+|---|---|---:|---:|---:|---:|---|
+| `Splash 1.8.1` Stock `UD-Q4_K_M` (`12-14`, `N=3`) | `2K` | `0.84` | **`96.5`** (`95.6..104.9`) | `97.2` (acc `29.8%`) | `0.14` | `25.0 GiB` fp / `24.75 GiB` eng |
+| `Splash 1.8.1` Stock `UD-Q4_K_M` (`12-14`, `N=3`) | `32K` | `17.48` | **`120.1`** (`90.2..128.6`) | `120.9` (acc `37.5%`) | `0.15` | `25.0 GiB` fp / `24.75 GiB` eng |
+| `Splash 1.8.1` Stock `UD-Q4_K_M` (`12-14`, `N=3`) | `64K` | `35.30` | **`123.3`** (`118.6..128.0`) | `124.3` (acc `42.8%`) | `0.14` | `25.0 GiB` fp / `24.75 GiB` eng |
+| `Splash 1.8.1` Stock `UD-Q4_K_M` (`12-14`, `N=3`) | `120K` | `71.63` | **`126.0`** (`108.4..133.6`) | `127.0` (acc `42.6%`) | `0.15` | `25.0 GiB` fp / `24.75 GiB` eng |
+| `Splash 1.9.0` Stock `UD-Q4_K_M`, `fp32` (`12-20`, `N=3`) | `2K` | **`0.65`** | **`112.3`** (`104.8..115.4`) | `114.1` | `0.14` | `25.0 GiB` fp |
+| `Splash 1.9.0` Stock `UD-Q4_K_M`, `fp32` (`12-20`, `N=3`) | `32K` | **`15.16`** | **`113.5`** (`109.5..119.6`) | `114.9` | `0.14` | `25.0 GiB` fp |
+| `Splash 1.9.0` Stock `UD-Q4_K_M`, `fp32` (`12-20`, `N=3`) | `64K` | **`30.46`** | **`115.9`** (`114.4..117.3`) | `116.9` | `0.19` | `25.0 GiB` fp |
+| `Splash 1.9.0` Stock `UD-Q4_K_M`, `fp32` (`12-20`, `N=3`) | `120K` | **`59.57`** | **`118.6`** (`100.6..121.6`) | `119.7` | `0.17` | `25.0 GiB` fp (`-16.8%` TTFT vs 1.8.1) |
+| `Splash 1.9.0` Stock `bf16` (`12-20`, `N=2`) | `2K` / `64K` | `0.68` / `33.03` | **`116.8`** / **`109.9`** | `117.8` / `110.7` | — | `24.0 GiB` fp |
+| `Splash 1.9.0` Stock `bf16`, pure Go coding (`1,024` tok, `N=3`) | `2K` code | — | **`156.2`** (max `157.9`) | `158.0` (max `159.9`) | — | Separate coding workload (not prose) |
+| `oMLX 0.8.6rc2` + `oQ3h` Trellis v2 (`12-14`, `N=3`) | `2K` | `1.23` | **`84.5`** (`76.8..86.8`) | — | `1.40` | `20.0 GiB` fp / `3.7 GiB` RSS |
+| `oMLX 0.8.6rc2` + `oQ3h` Trellis v2 (`12-14`, `N=3`) | `32K` | `17.01` | **`80.4`** (`78.5..87.5`) | — | `0.62` | `21.0 GiB` fp / `4.2 GiB` RSS |
+| `oMLX 0.8.6rc2` + `oQ3h` Trellis v2 (`12-14`, `N=3`) | `64K` | `34.98` | **`75.8`** (`68.8..85.6`) | — | `1.07` | `22.0 GiB` fp / `3.6 GiB` RSS |
+| `oMLX 0.8.6rc2` + `oQ3h` Trellis v2 (`12-14`, `N=3`) | `120K` | `71.95` | **`55.5`** (`42.5..67.8`) | — | `2.57` | `25.0 GiB` fp / `3.2 GiB` RSS |
+| `Splash 1.9.0` + `oQ3h` Trellis v2, `28G` (`12-20`, `N=3`) | `2K` | `0.74` | **`117.8`** (`107.7..125.5`) | `118.7` | `0.08` | **`20.0 GiB`** fp (`13,667 MiB` experts) |
+| `Splash 1.9.0` + `oQ3h` Trellis v2, `28G` (`12-20`, `N=3`) | `32K` | `16.17` | **`133.8`** (`123.4..149.4`) | `134.8` | `0.08` | **`20.0 GiB`** fp |
+| `Splash 1.9.0` + `oQ3h` Trellis v2, `28G` (`12-20`, `N=3`) | `64K` | `34.82` | **`118.6`** (`102.4..130.9`) | `119.5` | `0.11` | **`20.0 GiB`** fp |
+| `Splash 1.9.0` + `oQ3h` Trellis v2, `28G` (`12-20`, `N=3`) | `120K` | `66.99` | **`121.2`** (`115.5..136.5`) | `122.2` | `0.09` | **`20.0 GiB`** fp (`2.18×` vs `oMLX`) |
+| `Splash 1.9.0` + `oQ3h`, **`18G / 70K`** (cap probe on 48 GiB Mac for `24 GB` target, `N=2`) | `2K` / `64K` | `0.95` / `29.85` | **`106.7`** / **`101.5`** | `107.4` / `102.2` | — | **`17.0`** / **`18.0 GiB`** fp (`81%` experts in RAM; not physical 24 GB Mac) |
+
+### 11.2. Agents (`single_run N=1`), Energy Mode (`N=2`) & Runtime PEFT `--lora`
+
+| Runtime Stack | `pi` 3 tasks (`high` / `low`) | `Dirty SQL` (7Q) | `Go Proxy + PLAN.md` (`low`) | `Cancel/Refund + PLAN.md` (`low`) | Notes |
+|---|---|---|---|---|---|
+| `Splash 1.8.1` Stock (`12-14`) | `3/3` (`91.6 s`) / `3/3` (`67.5 s`) | — | **10/10** race-clean (`158.3 s`, `16,611`t) | **10/10** race-clean (`61.8 s`, `6,838`t) | Energy `--gpu-share 100/75/50`: `2K` `91.1/78.8/52.6`, `32K` `92.8/78.7/51.9 tok/s`; Runtime `--lora` on routed experts → `rc=1` |
+| `Splash 1.9.0` Stock (`12-20`) | `3/3` (`132.5 s`) / `3/3` (`63.8 s`) | — | **10/10** race-clean (`124.8 s`, `13,322`t) | **10/10** race-clean (**`59.9 s`**, `6,755`t) | Combined `PLAN.md` **`20/20`** in **`184.7 s`** |
+| `oMLX 0.8.6rc2` + `oQ3h` (`12-14`) | `3/3` (`86.2 s`) / — | **6/7** (`219.0 s`, `q5` miss) | **10/10** race-clean (**`93.5 s`**, `7,461`t) | **10/10** race-clean (`125.7 s`, `8,933`t) | `Harbor core6`: **`4/6 PASS`** (`1,509.4 s`, see 12.2) |
+| `Splash 1.9.0` + `oQ3h` (`12-20`) | `3/3` (**`47.9 s`**) / `3/3` (`57.6 s`) | `5/7` (`161.1 s`, `q4,q5` miss) | **10/10** race-clean (`187.7 s`, `19,669`t) | **10/10** race-clean (`87.1 s`, `10,285`t) | RU prose: flagged `3/5` (`3` CJK `环/境/中`, `1` hybrid `аautovacuum`) |
+
+---
+
+## 12. Community Distills, `AtomicChat v6` & `CreeJee Multilingual-Fix` (`Exp 07 / 08 / 09`, Unified `llama.cpp b13171`, `single_run N=1`)
+
+### 12.1. Model Matrix on `llama.cpp b13171` (`-c 131072 -ctk q8_0 -ctv q8_0 -lzm auto --spec-type draft-mtp --spec-draft-n-max 2`)
+
+| Model | `2K` / `64K` Decode | `intervals` (`hi` / `lo`) | `Go Proxy` 1-shot (`hi` / `lo`) | `pi` 3 tasks (`hi`) | `Dirty SQL` (7Q) | `PLAN.md` (`Proxy` / `Cancel`) | RU (5 cases, `seed=42`) | `Splash` |
+|---|---|---|---|---|---|---|---|---|
+| **Stock `UD-Q4_K_M`** (`Exp 07`) | `64.3` / `66.3 tok/s` | FAIL `8,473`t / **PASS `3,339`t** | `0/10` (`28,672`t) / **`10/10` (`5,996`t, `88.1 s`)** | `3/3` (`141.3 s`) | `5/7` (`298.1 s`) | `hi`: `9/10` / `10/10`; **`lo`: `10/10` / `10/10`** (`30/30` w/ Bare) | `4/5` (`0` CJK, `1` hybrid) | **YES** (`1.9.0`) |
+| **Fable-5 Distill** (`Q4_K_M`, `Exp 07`) | `76.1` / `71.5 tok/s` | FAIL / FAIL (`0%` think) | `0/10` / `0/10` (`0%` think) | `3/3` (**`67.1 s`**) | `5/7` (`193.1 s`) | `9/10` (RACE) / `10/10` | `3/5` (**`5` CJK**, `1` hybrid) | **NO** |
+| **ukisai/Swift-Qwen4** (`Q4_K_M`, `Exp 07`) | `66.9` / `60.9 tok/s` | **PASS `3,582`t** / FAIL | `1/10` (deadlock) / `0/10` | `3/3` (`114.2 s`) | **`7/7`** (`230.3 s`) | `10/10` / `10/10` (`30/30` w/ Bare) | `4/5` (`0` CJK, `4` hybrids) | **YES** (`1.8.0`: `110.2`) |
+| **TableFree** (`Q4_K_XL`, `Exp 07`) | **`78.4`** / **`73.0 tok/s`** | FAIL (`16K`) / FAIL | `0/10` (`28K`) / `0/10` (loop) | `3/3` (`266.0 s`) | `5/7` (`440.5 s`) | — | `2/5` (`2` CJK, `1` hybrid) | **NO** |
+| **AtomicChat v6** (no LoRA, `Exp 08`) | `61.4` / — | FAIL / FAIL | `0/10` / `0/10` | `3/3` (`168.5 s`) | `6/7` (`454.4 s`) | — | — | — |
+| **AtomicChat v6 + Repair LoRA** (`Exp 08`) | `48.4` / `47.7 tok/s` | FAIL / FAIL | `0/10` (`28K` loop) / `0/10` | `3/3` (`141.3 s`) | `6/7` (`399.9 s`) | `hi`: `10/10` (`lo`: `0/10`) / `lo`: `10/10` | `2/5` (`0` CJK, `2` hybrids) | *not verified* |
+| **CreeJee Swift MFix** (`2026-12-20` v2.0, `Exp 09`) | `66.5` / `64.2 tok/s` (`N=1`) | FAIL `3,432`t / FAIL `1,910`t | `0/10` (build fail) / `6/10` (race-clean) | `3/3` (`79.7 s`) | `5/7` (`328.2 s`) | `10/10` (`358.3 s`) / `10/10` (`93.2 s`) | **`0/5` (`0` CJK, `0` hybrids)** | **YES (`1.9.0`: `123.4`/`128.0 tok/s`, `0` CJK/`0` hyb.)** |
+
+### 12.2. `Harbor / Terminal-Bench 2.1` (`core6`, `pi`, `single_run N=1`, `450 s` timeout)
+
+| `core6` Task | Stock `hi` (`llama.cpp`) | Stock `lo` (`llama.cpp`) | ukisai/Swift (`llama.cpp`) | Fable-5 (`llama.cpp`) | AtomicChat v6+LoRA (`llama.cpp`) | CreeJee MFix (`llama.cpp`) | `oQ3h` (`oMLX 0.8.6rc2`) |
+|---|---|---|---|---|---|---|---|
+| `fix-git` | **PASS** `32.9 s` | **PASS** `23.7 s` | **PASS** `17.9 s` | **PASS** `20.6 s` | **PASS** `35.4 s` | **PASS** `30.3 s` | **PASS** `34.2 s` |
+| `git-leak-recovery` | **PASS** `55.1 s` | **PASS** `18.0 s` | **PASS** `28.7 s` | **PASS** `14.9 s` | **PASS*** (`450.0 s` timeout) | **PASS** `24.4 s` | **PASS** `68.0 s` |
+| `sqlite-db-truncate` | **PASS** `279.8 s` | **PASS** `164.1 s` | FAIL (`16K` `<think>`) | FAIL (`0/10` rows) | FAIL (`23K`-char `<think>`) | FAIL (`31,451`-char `<think>`) | FAIL (`35,238`-char `<think>`) |
+| `polyglot-c-py` | **PASS** `125.9 s` | **PASS** `332.6 s` | FAIL (`n=169` loop) | FAIL (`450.0 s`) | **PASS** `245.2 s` | **PASS*** (`450.0 s` timeout) | **PASS** `111.9 s` |
+| `cobol-modernization` | FAIL (`450.0 s`) | FAIL (`450.1 s`) | FAIL (`450.0 s`) | FAIL (`450.0 s`, `191` steps) | FAIL (`450.1 s`) | FAIL (`450.0 s`) | FAIL (`450.0 s`) |
+| `cancel-async-tasks` | FAIL (`5/6`) | FAIL (`5/6`, `450 s`) | FAIL (`5/6`) | FAIL (`5/6`) | FAIL (`1/6`) | **PASS** (`6/6`, `142.4 s`) | **PASS*** (`6/6`, `450.0 s` timeout) |
+| **TOTAL (`core6`)** | **4/6** (`1,094.5 s`) | **4/6** (`1,438.6 s`) | **2/6** (`1,193.1 s`) | **2/6** (`995.2 s`) | **3/6** (`1,829.8 s`) | **4/6** (`1,329.8 s`) | **4/6** (`1,509.4 s`) |
+
+*\* `PASS*`: on `AgentTimeoutError` at `450 s`, Harbor grades the container state; for `CreeJee`, working `/app/polyglot/main.py.c` was already written on step 2 while steps 7–9 tried to remove cosmetic `gcc` warnings.*
+
 

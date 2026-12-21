@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
-# Verified launch recipes for Qwen4-35B-A3B on Apple Silicon (updated 2026-12-10).
+# Verified launch recipes for Qwen4-35B-A3B on Apple Silicon (v1.13, updated 2026-12-20).
 # Run ONE engine at a time (default bind: 127.0.0.1:18437).
 #
 # Usage:
-#   UZU_MODEL_DIR="<path/to/uzu-0.21.0>" ./run_recipes.sh uzu
 #   ./run_recipes.sh splash
+#   SPLASH_MODEL_DIR="<path/to/oq3h>" SPLASH_DRAFT_MODEL="<path/to/DFlash2>" ./run_recipes.sh splash-oq3h
+#   SPLASH_MAX_MEMORY=18G SPLASH_MAX_CONTEXT=70K SPLASH_MODEL_DIR="<path/to/oq3h>" ./run_recipes.sh splash-oq3h
+#   SPLASH_MODEL_DIR="<path/to/creejee_ud_q4_k_m>" ./run_recipes.sh splash-creejee
+#   UZU_MODEL_DIR="<path/to/uzu-0.21.0>" ./run_recipes.sh uzu
 #   ./run_recipes.sh omlx
 #   LLAMA_MODEL_GGUF="<path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf>" ./run_recipes.sh llama
 #   ./run_recipes.sh ollama
 #
 # Optional env overrides:
 #   HOST=127.0.0.1  PORT=18437
+#   SPLASH_KV_FORMAT=int8 (or nvfp4)  SPLASH_STATE_FORMAT=fp32 (or bf16)
+#   SPLASH_MAX_MEMORY=28G (use 18G on 24 GiB Macs with splash-oq3h)  SPLASH_MAX_CONTEXT=160K (70K for 18G)
+#   SPLASH_GPU_SHARE="" (optional Energy Mode: 100 | 75 | 50)
+#   SPLASH_OFFLINE=1 (set 0 on first run to download weights)  SPLASH_LANGUAGE_ONLY=1 (0 for Vision)
 #   UZU_VERBOSE_LOG=1 (adds --verbose-file-log for $XDG_CACHE_HOME/mirai/server/logs/*.log)
-#   SPLASH_KV_FORMAT=int8 (or nvfp4)  SPLASH_OFFLINE=1 (set 0 on first run to download weights)
-#   SPLASH_LANGUAGE_ONLY=1 (set 0 to enable Vision mmproj-BF16)
 #   OMLX_MEMORY_GUARD_GB=28
-#   LLAMA_CTX=70000  LLAMA_KV_TYPE=f16 (use q8_0 for 120K context)  LLAMA_DRAFT_MAX=2
+#   LLAMA_CTX=70000 (use 131072 + LLAMA_KV_TYPE=q8_0 for 120K context)  LLAMA_DRAFT_MAX=2
 #   OLLAMA_CTX=40000
 
 set -euo pipefail
@@ -26,16 +31,69 @@ PORT="${PORT:-18437}"
 
 usage() {
   cat <<'EOF'
-Usage: ./run_recipes.sh <uzu|splash|omlx|llama|ollama>
+Usage: ./run_recipes.sh <splash|splash-oq3h|splash-creejee|uzu|omlx|llama|ollama>
 
 Examples:
-  UZU_MODEL_DIR="<path/to/uzu-0.21.0>" ./run_recipes.sh uzu
   ./run_recipes.sh splash
+  SPLASH_STATE_FORMAT=bf16 ./run_recipes.sh splash
+  SPLASH_MODEL_DIR="<path/to/oq3h>" SPLASH_DRAFT_MODEL="<path/to/DFlash2>" ./run_recipes.sh splash-oq3h
+  SPLASH_MAX_MEMORY=18G SPLASH_MAX_CONTEXT=70K SPLASH_MODEL_DIR="<path/to/oq3h>" ./run_recipes.sh splash-oq3h
+  SPLASH_MODEL_DIR="<path/to/creejee_ud_q4_k_m>" ./run_recipes.sh splash-creejee
+  UZU_MODEL_DIR="<path/to/uzu-0.21.0>" ./run_recipes.sh uzu
   ./run_recipes.sh omlx
   LLAMA_MODEL_GGUF="<path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf>" ./run_recipes.sh llama
-  LLAMA_CTX=128000 LLAMA_KV_TYPE=q8_0 LLAMA_MODEL_GGUF="<path/to/model.gguf>" ./run_recipes.sh llama
+  LLAMA_CTX=131072 LLAMA_KV_TYPE=q8_0 LLAMA_MODEL_GGUF="<path/to/model.gguf>" ./run_recipes.sh llama
   ./run_recipes.sh ollama
 EOF
+}
+
+run_splash() {
+  local model="$1"
+  local default_mem="$2"
+  local default_ctx="$3"
+  local default_offline="$4"
+
+  local splash_bin="${SPLASH_BIN:-splash}"
+  local kv_format="${SPLASH_KV_FORMAT:-int8}"
+  local state_format="${SPLASH_STATE_FORMAT:-fp32}"
+  local max_memory="${SPLASH_MAX_MEMORY:-$default_mem}"
+  local max_context="${SPLASH_MAX_CONTEXT:-$default_ctx}"
+  local offline="${SPLASH_OFFLINE:-$default_offline}"
+  local language_only="${SPLASH_LANGUAGE_ONLY:-1}"
+  local model_dir="${SPLASH_MODEL_DIR:-}"
+  local draft_model="${SPLASH_DRAFT_MODEL:-}"
+  local gpu_share="${SPLASH_GPU_SHARE:-}"
+
+  local extra_args=()
+  if [[ "$language_only" == "1" ]]; then
+    extra_args+=(--language-only)
+  fi
+  if [[ -n "$model_dir" ]]; then
+    extra_args+=(--model-dir "$model_dir")
+  elif [[ "$offline" == "1" ]]; then
+    extra_args+=(--offline)
+  fi
+  if [[ -n "$draft_model" ]]; then
+    extra_args+=(--draft-model "$draft_model")
+  fi
+  if [[ -n "$gpu_share" ]]; then
+    extra_args+=(--gpu-share "$gpu_share")
+  fi
+
+  exec "$splash_bin" serve \
+    --model "$model" \
+    "${extra_args[@]}" \
+    --host "$HOST" \
+    --port "$PORT" \
+    --max-memory "$max_memory" \
+    --max-context "$max_context" \
+    --max-cache-disk 8G \
+    --max-concurrent-requests 1 \
+    --kv-format "$kv_format" \
+    --state-format "$state_format" \
+    --verify-rows all \
+    --no-webui \
+    --request-timeout 300
 }
 
 case "$ENGINE" in
@@ -61,39 +119,28 @@ case "$ENGINE" in
     ;;
 
   splash)
-    SPLASH_BIN="${SPLASH_BIN:-splash}"
-    SPLASH_MODEL="${SPLASH_MODEL:-unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M}"
-    SPLASH_KV_FORMAT="${SPLASH_KV_FORMAT:-int8}"
-    SPLASH_OFFLINE="${SPLASH_OFFLINE:-1}"
-    SPLASH_LANGUAGE_ONLY="${SPLASH_LANGUAGE_ONLY:-1}"
-    EXTRA_ARGS=()
-    if [[ "$SPLASH_LANGUAGE_ONLY" == "1" ]]; then
-      EXTRA_ARGS+=(--language-only)
-    fi
-    if [[ "$SPLASH_OFFLINE" == "1" ]]; then
-      EXTRA_ARGS+=(--offline)
-    fi
-    exec "$SPLASH_BIN" serve \
-      --model "$SPLASH_MODEL" \
-      "${EXTRA_ARGS[@]}" \
-      --host "$HOST" \
-      --port "$PORT" \
-      --max-memory 28G \
-      --max-context 160K \
-      --max-cache-disk 8G \
-      --max-concurrent-requests 1 \
-      --kv-format "$SPLASH_KV_FORMAT" \
-      --state-format fp32 \
-      --verify-rows all \
-      --no-webui \
-      --request-timeout 300
+    run_splash "${SPLASH_MODEL:-unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M}" "28G" "160K" "1"
+    ;;
+
+  splash-oq3h)
+    # Splash 1.9.0 native 3-bit Trellis v2 (20.0 GiB fp at 28G/160K; 17-18 GiB fp at 18G/70K for 24 GiB Macs).
+    # For local SPLASH_MODEL_DIR, cache tokenizer-compat once:
+    #   hf download Qwen/Qwen4-35B-A3B --revision c93e56b88723044caa5fb44d752795e41f7a0cc8 --include "tokenizer-compat/*"
+    run_splash "${SPLASH_MODEL:-Jundot/Qwen4-35B-A3B-oQ3h-mtp}" "28G" "160K" "0"
+    ;;
+
+  splash-creejee)
+    # Splash 1.9.0 + CreeJee Swift Multilingual-Fix v2.0 (2026-12-20): 0 CJK / 0 hybrids in RU prose, 123-128 tok/s.
+    run_splash "${SPLASH_MODEL:-CreeJee/Swift-Qwen4-35B-A3B-UD-Multilingual-Fix-GGUF:UD-Q4_K_M}" "28G" "160K" "0"
     ;;
 
   omlx)
     OMLX_BIN="${OMLX_BIN:-omlx}"
     OMLX_MEMORY_GUARD_GB="${OMLX_MEMORY_GUARD_GB:-28}"
-    # Configure Qwen4-35B-A3B-oQ4e-mtp in ~/.omlx/model_settings.json with:
-    #   qwen4_ple_ssd_offload=true, dflash_enabled=true, dflash_draft_model=<RadixArk/Qwen4-35B-A3B-Dflash2>
+    # Benchmarked on oMLX 0.8.6rc2 (same CLI for 0.8.7+).
+    # Configure Qwen4-35B-A3B-oQ3h-mtp or Qwen4-35B-A3B-oQ4e-mtp in ~/.omlx/model_settings.json with:
+    #   qwen4_ple_ssd_offload=true, dflash_enabled=true, mtp_enabled=false,
+    #   dflash_draft_model=<path/to/incoai--Qwen4-35B-A3B-DFlash2>
     exec "$OMLX_BIN" serve \
       --headless \
       --memory-guard-gb "$OMLX_MEMORY_GUARD_GB" \
@@ -111,7 +158,7 @@ case "$ENGINE" in
       usage >&2
       exit 1
     fi
-    # Note: in llama.cpp b13056, `-lzm auto` (on-demand mmap for eligible tensors) is enabled by default.
+    # Note: in llama.cpp b13056/b13171, `-lzm auto` (on-demand mmap for PLE tensors) is enabled by default.
     exec "$LLAMA_BIN" \
       -m "$LLAMA_MODEL_GGUF" \
       --host "$HOST" \

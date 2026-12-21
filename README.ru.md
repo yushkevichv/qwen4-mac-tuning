@@ -10,15 +10,15 @@
 
 | Память Mac | Что реально запускать | Что учитывать |
 |---|---|---|
-| **`48 GiB+`** | **`Splash 1.8.0`** (`UD-Q4_K_M` + Inco DFlash2, открытый `GGUF`), **`trymirai/uzu 0.7.13`** (`Mirai-M` 4-bit `0.21.0`, `Apache-2.0`) или **`oMLX 0.8.6rc1`** (`DFlash2`) | Бюджет инференса **`28 GiB`** держит до `120K` контекста рядом с IDE, Docker и браузером (`Splash` `24–25 GiB`, `uzu` `21–23 GiB`, `oMLX 0.8.6rc1` `27.0 GiB` `phys_footprint`). |
-| **`24 GiB`** | **`Splash 1.8.0`** (`--max-memory 18G --kv-format int8` + Inco DFlash2) на `UD-Q2_K_XL` или `UD-IQ3_XXS` | Держится в **`16.0–17.0 GiB` `phys_footprint`** до `64K` (`119.5–130.0 tok/s`, **`3/3` Go+Laravel**, **`6/7` Dirty SQL**; требует закрыть лишние тяжёлые приложения). `LookAtMyQuant-14.7GB` держит `7/7` SQL, но раздувается до `19–25 GiB` с долгим prefill (`242.9–519.4 с`). |
-| **`32 GiB`** | `Splash` (`--max-memory 20G–22G`), `Inkling-2-Mini-oQ4e-mtp` (`18–23 GiB` fp) | `UD-Q2_K_XL / UD-IQ3_XXS` уже дают быстрый `64K`; `Inkling-2-Mini` закрывает `8/8` простых задач, но проигрывает `Qwen 4` на сложных (`0/3` `Go Proxy`, `4/7` `Dirty SQL`). |
-| **`16 GiB`** | Для `Qwen4-35B-A3B` памяти недостаточно (`22–26 GiB` `phys_footprint`) | Общие правила из этого гайда (выбор движка, фиксированный массив `tools` с 1-го шага, контроль `phys_footprint`) работают и для более компактных локальных моделей. |
+| **`48 GiB+`** | **`Splash 1.9.0`** (`UD-Q4_K_M` или нативный `Jundot/Qwen4-35B-A3B-oQ3h-mtp` + Inco DFlash2), **`trymirai/uzu 0.7.13`** (`Mirai-M` 4-bit `0.21.0`, `Apache-2.0`) или **`oMLX 0.8.6rc2` / `0.8.7+`** (`oQ4e`/`oQ3h` + `DFlash2`, замеры сняты на `0.8.6rc2`) | Бюджет **`28 GiB`** держит до `120K` рядом с IDE, Docker и браузером: `Splash 1.9.0` Stock `25.0 GiB` (`24.0 GiB` с `--state-format bf16`), **`Splash 1.9.0 + oQ3h` всего `20.0 GiB`** (`118–134 tok/s`), `uzu` `21–23 GiB`, `oMLX 0.8.6rc2` `20–25 GiB` (`oQ3h`) / `27 GiB` (`oQ4e`). |
+| **`24 GiB`** | **`Splash 1.9.0`** (`--max-memory 18G --max-context 70K --kv-format int8` + Inco DFlash2) на **`Jundot/Qwen4-35B-A3B-oQ3h-mtp`** (3-bit Trellis v2) либо на `UD-Q2_K_XL` / `UD-IQ3_XXS` | На `oQ3h` с `--max-memory 18G` Splash автоматически стримит `81%` экспертов в RAM и держит **`17.0–18.0 GiB` `phys_footprint`** до `64K` (`101.5–106.7 tok/s`, prefill `29.85 с`). Альтернатива `UD-Q2_K_XL` / `UD-IQ3_XXS`: `16.0–17.0 GiB` fp (`119.5–130.0 tok/s`, `3/3` Go+Laravel, `6/7` Dirty SQL). Требует закрыть тяжёлые приложения. |
+| **`32 GiB`** | **`Splash 1.9.0`** + **`oQ3h`** (`20.0 GiB` fp до `120K`, `118–134 tok/s`) или `UD-Q2_K_XL` / `UD-IQ3_XXS` (`--max-memory 20G–22G`), либо `oMLX` `oQ3h` | На `32 GiB` Mac `Splash 1.9.0 + oQ3h` вмещает `120K` в **`20.0 GiB` fp** (быстрее `oMLX 0.8.6rc2` в `2.18×` на `120K`); `Inkling-2-Mini` закрывает `8/8` простых задач, но проигрывает `Qwen 4` на сложных (`0/3` `Go Proxy`, `4/7` `Dirty SQL`). |
+| **`16 GiB`** | Для `Qwen4-35B-A3B` памяти недостаточно (`17–26 GiB` `phys_footprint`) | Общие правила из этого гайда (выбор движка, фиксированный массив `tools` с 1-го шага, контроль `phys_footprint`) работают и для более компактных локальных моделей. |
 
 **Три быстрых сценария (на `48 GiB+` Mac):**
 1. **Пощупать за минуту:** `Ollama 0.40.21` с лимитом `OLLAMA_CONTEXT_LENGTH=40000` (`32K` влез в `28 GiB`, на `64K` процесс ушёл в `29–30 GiB` `phys_footprint`).
-2. **Открытый `GGUF` и большие проекты до `120K–145K`:** `Splash 1.7.6` (`int8` KV по умолчанию, `~108–112 tok/s` на длинной генерации `2048` tok, `25.0 GiB` `phys_footprint`).
-3. **Максимальная скорость на Apple Silicon:** `trymirai/uzu 0.7.11` (`~130–138 tok/s` на `2048` tok, `22–23 GiB` `phys_footprint`, собственный формат весов `Mirai-M` с лицензией пакета весов `Apache-2.0`; веса качать с HuggingFace через `hf_xet`, так как встроенный macOS-загрузчик обрывался по 15-минутному таймауту).
+2. **Открытый `GGUF` или 3-bit `oQ3h` и большие проекты до `120K–145K`:** **`Splash 1.9.0`** (`int8` KV по умолчанию): Stock `UD-Q4_K_M` (`112–119 tok/s` проза / **`156.2 tok/s`** чистый Go-код, `59.6 с` cold prefill на `120K`, `24–25 GiB` fp) или нативный `oQ3h` (**`118–134 tok/s`** в **`20.0 GiB`** fp). Для чистой русской прозы без иероглифов и гибридов совместим с `CreeJee Swift Multilingual-Fix` (`123–128 tok/s`).
+3. **Максимальная скорость на Apple Silicon:** `trymirai/uzu 0.7.13` (`113–128 tok/s` в серии `12-10 N=3`, `130–138 tok/s` в `12-08 N=5`, `21–23 GiB` `phys_footprint`, собственный формат весов `Mirai-M` с лицензией пакета весов `Apache-2.0`; веса качать с HuggingFace через `hf_xet`).
 
 ---
 
@@ -73,7 +73,38 @@
   - **`oMLX 0.8.6rc1` прошёл `120K` без `ABORT`:** `DFlash2` подтверждён в логах (`3/3`), а `adaptive_prefill_throttle` динамически дробил чанк prefill (`1827 → 928/1088` под потолок `28.00 GB`), так что оба режима (`bf16` и `affine4`) прошли `3/3` на `120K`.
   - **`uzu 0.7.13` (`backend 0.21.0`) — смена формата весов и Issue `#1411`:** слой 1 `ngram_embedding` сменился с `IntSpec` (`scales/weights/zero_points`) на `records` (старые веса от 08.12 не запускаются); на обрезанных по `max_tokens=2048` ответах `cached_tokens == 0` воспроизвёлся в **`3/12`** тёплых ходов (`64K_r3`, `120K_r1`, `120K_r3` `[e3f1b92e]` `"R"+"Lock"` → `"RL"+"ock"` со сбросом `126,732` tok), а в Harbor без обрезки по длине было **`0`** событий `Reprefill`.
 
-### 4. Errata / Updates и границы применимости
+### 4. Обновления `2026-12-14` (`Exp 07` / `Exp 08`) и `2026-12-20` (`Exp 09`): `Splash 1.9.0`, 3-bit `oQ3h`, дистилляты и `CreeJee Multilingual-Fix`
+
+> Отдельные датированные серии на том же `M5 Pro 48 GiB` (`28 GiB` бюджет, строго 1 движок в RAM). Базовые замеры `2026-12-08 (N=5)` и `2026-12-10 (N=3)` не изменялись. Скорость `2K–120K` снята в `repeated (N=3)` на тех же входных промптах (`2 048` tok, `thinking=off`), агентские задачи и `Harbor core6` в `single_run (N=1)`. Подробные таблицы в [`benchmarks/summary_tables.ru.md`](benchmarks/summary_tables.ru.md).
+
+#### 4.1. Движки Apple Silicon (`Splash 1.8.1 → 1.9.0` и `oQ3h` Trellis v2 3-bit)
+
+| Связка (серия) | `2K` TTFT / Decode | `32K` TTFT / Decode | `64K` TTFT / Decode | `120K` TTFT / Decode | Память (`phys_footprint`) | Агенты / `PLAN.md` (`low`) |
+|---|---|---|---|---|---|---|
+| **`Splash 1.8.1`** Stock `UD-Q4_K_M` (`12-14`, `N=3`) | `0.84 с` / `96.5 tok/s` | `17.48 с` / `120.1 tok/s` | `35.30 с` / `123.3 tok/s` | `71.63 с` / **`126.0 tok/s`** | `25.0 GiB` (`24.75` eng) | `pi` `3/3` (`67.5 с`), `PLAN` **`20/20`** (`220.1 с`) |
+| **`Splash 1.9.0`** Stock `UD-Q4_K_M` (`12-20`, `fp32`, `N=3`) | **`0.65 с`** / `112.3 tok/s` | **`15.16 с`** / `113.5 tok/s` | **`30.46 с`** / `115.9 tok/s` | **`59.57 с`** (`-16.8%`) / `118.6 tok/s` | `25.0 GiB` (`bf16`: `24.0 GiB`) | `pi` `3/3` (`63.8 с`), `PLAN` **`20/20`** (**`184.7 с`**) |
+| **`oMLX 0.8.6rc2`** + **`oQ3h`** Trellis v2 (`12-14`, `N=3`) | `1.23 с` / `84.5 tok/s` | `17.01 с` / `80.4 tok/s` | `34.98 с` / `75.8 tok/s` | `71.95 с` / `55.5 tok/s` | `20.0 → 25.0 GiB` (`RSS 3.2–4.2`) | `pi-hi` `3/3` (`86.2 с`), SQL `6/7`, `PLAN` **`20/20`**, Harbor **`4/6`** |
+| **`Splash 1.9.0`** + **`oQ3h`** (`28G`, `12-20`, `N=3`) | `0.74 с` / **`117.8 tok/s`** | `16.17 с` / **`133.8 tok/s`** | `34.82 с` / `118.6 tok/s` | `66.99 с` / **`121.2 tok/s`** (`2.18×` к oMLX) | **`20.0 GiB`** (`2K–120K`) | `pi-hi` `3/3` (**`47.9 с`**), SQL `5/7`, `PLAN` **`20/20`**, RU `3` CJK |
+| **`Splash 1.9.0`** + **`oQ3h`** (`18G / 70K` софт-проба на 48 GiB Mac под 24 ГБ, `N=2`) | `0.95 с` / **`106.7 tok/s`** | — | `29.85 с` / **`101.5 tok/s`** | — | **`17.0–18.0 GiB`** (`81%` эксп. в RAM) | Стриминг `19%` экспертов с SSD; не тест физического `24 GiB` Mac |
+
+- **Отдельный замер чистого кода Go на `Splash 1.9.0` (`--state-format bf16`, `N=3`, `1 024` tok):** медиана **`156.2 tok/s`** (пик `157.9` client / `159.9` Splash). Это кодовая нагрузка с высокой спекуляцией DFlash2; не смешивать с прозой `112–119 tok/s`.
+- **`Splash 1.8.1` Energy Mode (`--gpu-share 100 / 75 / 50`, `N=2`, `1 024` tok):** `2K` `91.1 / 78.8 / 52.6 tok/s`, `32K` `92.8 / 78.7 / 51.9 tok/s` (thermal `fair`).
+- **Ограничение Runtime PEFT `--lora` в `Splash`:** адаптеры с `LoRA` на routed experts (проверено на `OpenUncensored/Qwen4-35B-A3B-Uncensored-LoRA`) отклоняются при старте (`rc=1`); поддерживаются только `lm_head`, attention и `shared_expert`.
+
+#### 4.2. Дистилляты, `AtomicChat v6` и `CreeJee Multilingual-Fix` (`llama.cpp b13171`, `single_run N=1`)
+
+| Модель (`llama.cpp b13171`) | `Go Proxy` 1-shot (`hi` / `lo`) | `pi` 3 зад. (`hi`) | `Dirty SQL` (7Q) | `PLAN.md` (`Go Proxy` / `Cancel`) | `Harbor core6` | RU (5 пр., `seed=42`) | `Splash` |
+|---|---|---|---|---|---|---|---|
+| **Stock `UD-Q4_K_M`** (`high` / `low`) | `0/10` / **`10/10`** (`88.1 с`) | `3/3` (`141.3 с`) | `5/7` | `hi`: `9/10` / `10/10`; **`lo`: `10/10` / `10/10`** | **`4/6`** (`hi` и `lo`) | `0` CJK, `1` гибрид | **YES** (`1.9.0`) |
+| **Fable-5 Distill** (`Q4_K_M`) | `0/10` / `0/10` (`0%` think) | `3/3` (**`67.1 с`**) | `5/7` | `9/10` (RACE) / `10/10` | `2/6` | **`5` CJK**, `1` гибрид | **NO** |
+| **ukisai/Swift-Qwen4** (`Q4_K_M`) | `1/10` / `0/10` | `3/3` (`114.2 с`) | **`7/7`** | `10/10` / `10/10` | `2/6` (`16K` петли) | `0` CJK, `4` гибрида | **YES** (`1.8.0`) |
+| **TableFree** (`Q4_K_XL`, без PLE) | `0/10` / `0/10` | `3/3` (`266.0 с`) | `5/7` | — | — | `2` CJK, `1` гибрид | **NO** |
+| **AtomicChat v6 + Repair LoRA** (`AD-IQ4_XS`) | `0/10` / `0/10` | `3/3` (`141.3 с`) | `6/7` | `hi`: `10/10` (`lo`: `0/10`) / `lo`: `10/10` | `3/6` | `0` CJK, `2` гибрида | *not verified* |
+| **CreeJee Swift MFix** (`UD-Q4_K_M`, `2026-12-20` v2.0) | `0/10` / `6/10` | `3/3` (`79.7 с`) | `5/7` | `10/10` / `10/10` | **`4/6`**\* | **`0/5` (`0` CJK, `0` гибрид.)** | **YES (`1.9.0`: `123–128 tok/s`)** |
+
+*\* Границы вывода по `CreeJee` и `oQ3h`: в `Harbor core6` `CreeJee` чисто взял `cancel-async-tasks` (`6/6`, `142.4 с`), прошёл `polyglot-c-py` по тайм-ауту (`450 с`, файл уже работал со 2-го шага), но унаследовал баг `Swift` на `sqlite-db-truncate` (лимит `16K` на 5-м шаге в `<think>` длиной `31 451` символ). У `oQ3h` результат `4/6` в Harbor снят на `oMLX 0.8.6rc2` (включая pass-at-450s на `cancel-async-tasks`), а `121.2 tok/s @ 120K` в `20 GiB` сняты на `Splash 1.9.0`.*
+
+### 5. Errata / Updates и границы применимости
 
 - **Состав обновления `Splash 1.8.0` (`2026-12-10`):** вместе с бинарником `Splash 1.8.0` обновилась ревизия `unsloth/Qwen4-35B-A3B-GGUF` (`3260a77d6f04` против `85a51187d937`) и использован `incoai/Qwen4-35B-A3B-DFlash2` (`c5a9152602aa`).
 - **Тесты границ применимости (`2026-12-11`):**
@@ -115,9 +146,10 @@
 
 ## Русский текст и команды запуска
 
-- **Команды запуска (5 проверенных рецептов):** [`run_recipes.sh`](run_recipes.sh) и [`run_recipes.ru.txt`](run_recipes.ru.txt) ([English](run_recipes.txt)).
-- **Языковой адаптер `LPFchan v3.2` (`17.67 MiB`, `llama.cpp`, `MTP off`, `scale=1.0`):** на `5` проверенных русских текстах и документации смешение не устранил (`3/5` без адаптера, `4/5` с адаптером). Официальная карточка `Qwen 4` также предупреждает, что высокий `presence_penalty` может усиливать смешение языков.
-- **Рабочий обход для готовых русских пояснений:** второй проход со строгим системным промптом и ручной проверкой `diff` — [`text_repair_recipe.ru.txt`](text_repair_recipe.ru.txt) ([English](text_repair_recipe.txt)). В тестах на `6` объяснениях обычная просьба «исправь язык» тихо превратила `10 000 центов` в `копейки` и перевела `event_id` / `account_id` / `amount_cents`; строгий промпт v2 сохранил проверяемые числа, валюту и имена полей в `6/6` (при этом фактические ошибки исходника он не исправляет).
+- **Команды запуска (`run_recipes.sh`, `v1.13`):** [`run_recipes.sh`](run_recipes.sh) и [`run_recipes.ru.txt`](run_recipes.ru.txt) ([English](run_recipes.txt)) — добавлены рецепты для **`Splash 1.9.0`** (Stock `UD-Q4_K_M`, нативный 3-bit `oQ3h` в режимах `28G` и `18G` для `24 ГБ` Mac, и `CreeJee Multilingual-Fix`) и **`oMLX 0.8.6rc2 / 0.8.7+`** (`oQ3h` / `oQ4e`).
+- **Слияние `CreeJee/Swift-Qwen4-35B-A3B-UD-Multilingual-Fix-GGUF` (`UD-Q4_K_M`, `2026-12-20` v2.0, `Exp 09`):** первая проверенная сборка, снявшая иероглифы и кириллико-латинские гибриды в русском тексте: **`0/5`** флагов (`0` CJK, `0` гибридов) на `llama.cpp b13171` и **`0` CJK / `0` гибридов** (`1/5` из-за 3 английских слов `problem/state/store`) в `Splash 1.9.0` на **`123.4–128.0 tok/s`**. В `Harbor core6` взяла **`4/6`** (при этом на `sqlite-db-truncate` сохранился `16K` `<think>`-кап от исходного `Swift`, `Dirty SQL` снизился с `7/7` до `5/7`, а 1-shot `Go Proxy` дал `0/10` на `high` и `6/10` на `low`).
+- **Языковой адаптер `LPFchan v3.2` отдельно (`17.67 MiB`, `llama.cpp`, `MTP off`, `scale=1.0`):** сам по себе на `5` русских текстах смешение не устранил (`3/5` без адаптера, `4/5` с адаптером). Официальная карточка `Qwen 4` также предупреждает, что высокий `presence_penalty` может усиливать смешение языков.
+- **Рабочий обход для стоковых весов:** второй проход со строгим системным промптом и ручной проверкой `diff` — [`text_repair_recipe.ru.txt`](text_repair_recipe.ru.txt) ([English](text_repair_recipe.txt)). В тестах на `6` объяснениях обычная просьба «исправь язык» тихо превратила `10 000 центов` в `копейки` и перевела `event_id` / `account_id` / `amount_cents`; строгий промпт v2 сохранил проверяемые числа, валюту и имена полей в `6/6` (при этом фактические ошибки исходника он не исправляет).
 
 ---
 
@@ -156,11 +188,12 @@
 | NVIDIA RTX 3090 + `64 ГБ` DDR4 | `24 ГБ` VRAM + `64 ГБ` DDR4 | `Strata` | `Qwen 4` (`Q3`) | — | **`200+ tok/s`** | `24 ГБ` VRAM + `64 ГБ` DDR4 | Отчёт сообщества (`@pavelandreev_`, `2026-12-13`, цифры автора комментария) |
 | NVIDIA RTX 5080 + Ryzen 9 9950X3D | `16 ГБ` VRAM + `64 ГБ` DDR5 | `Basalt` (Blackwell) | `Qwen 4` | — | средн. **`260–360 tok/s`** (пик до **`560 tok/s`**) | `16 ГБ` VRAM + `64 ГБ` DDR5 | Отчёт сообщества (`@ForwardGT`, `2026-12-14`, цифры автора комментария) |
 | Apple MacBook Air M5 | `24 ГБ` Unified | `Splash 1.8.0` + `Hermes 1.0.3` (дефолт) | `nokeepai/Qwen4-35B-A3B-Unbound-GGUF:IQ3_XXS` | `256K` | **`45–66 tok/s`** (проседает по мере заполнения контекста; ранее в `Magnitude + zcode` на `512K`: `19 tok/s`) | `24 ГБ` Unified | Отчёт сообщества (`@VitaliyHAN`, `2026-12-14`, цифры автора комментария) |
-| Apple MacBook Pro M3 Pro | `36 ГБ` Unified | `oMLX 0.8.6rc2` (`Use external engine: Splash`) | `Qwen4-35B-A3B-oQ4e-mtp` | `64K` | `2.50 с` TTFT / средн. **`50.1 tok/s`** (`2026-12-15`, `cache 87.9%` / `8 567` tok; всего `12 254` tok за `51.3 с`) → средн. **`64.1 tok/s`** (`2026-12-16`, после обновления модели и macOS `27.3`, `+28%`) | `36 ГБ` Unified | Отчёт сообщества (`@nikaberidze6129`, `2026-12-15` / обновл. `2026-12-16`, цифры автора комментария; точная новая ревизия модели не указана) |
+| Apple MacBook Pro M3 Pro | `36 ГБ` Unified | `oMLX 0.8.6rc2` (`Use external engine: Splash`) | `Qwen4-35B-A3B-oQ4e-mtp` | `64K` | `2.50 с` TTFT / средн. **`50.1 tok/s`** (`2026-12-15`, `cache 87.9%` / `8 567` tok; всего `12 254` tok за `51.3 с`) → средн. **`64.1 tok/s`** (`2026-12-16`, тот же `64K` после обновления модели и macOS `27.3`, `+28%`) | `36 ГБ` Unified | Отчёт сообщества (`@nikaberidze6129`, `2026-12-15` / обновл. `2026-12-16`, цифры автора комментария; точная новая ревизия модели не указана) |
 | Apple Mac mini M6 (12 GPU) + внешн. NVMe `2 ТБ` (`OWC Express 1M2 40G`) | `32 ГБ` Unified | `Mirai 0.7.14` vs `Splash 1.8.1` (`temp=0`, `seed=8317`, `reasoning=off`, единый промпт `128K`) | `Mirai-M` (`DFlash` / `AR`) vs `UD-IQ4_XS` + `DFlash2` (`NVFP4` / `INT8` KV) | `128K` (`130 681` вход / `160` выход, холодный) | `Mirai DFlash`: `57.36 с` TTFT (`2 289.5 t/s`) / **`64.2 tok/s`** (`AR`: `57.08 с` / **`46.2 tok/s`**); `Splash NVFP4`: `96.28 с` (`1 357.5 t/s`) / **`59.1 tok/s`** (`INT8`: `99.18 с` / **`60.8 tok/s`**) | `32 ГБ` Unified | Сообщество ([`#1`](https://github.com/yushkevichv/qwen4-mac-tuning/issues/1), `@ovudod74` / `@oleg7412`, `2026-12-15`, `N=1`, [отчёт](benchmarks/community/Qwen4-M6-32GB/REPORT.ru.md)): сравнение стеков (разные пакеты весов/черновиков/кэша); в `Mirai` на `cut64` кэш упал в `0` после `length` |
 | Apple Mac mini M6 (12 GPU) + внешн. NVMe `2 ТБ` (`OWC Express 1M2 40G`) | `32 ГБ` Unified | `Splash 1.8.1`, профиль `SL` (`25G` RAM / `12G` disk KV / лимит записи `64G`, `NVFP4` KV, `--language-only`, `--persistent-cache`) | `Qwen4-35B-A3B UD-IQ4_XS` + `DFlash2` | **Макс. полный tool-тест:** `512K` · **Cached max:** `1 048 150` (`1 048 127` вход: `786 208` из кэша + `261 919` новых, `23` выход; **не холодный**) | 7-шаговый tool-тест на `512K` **`7/7 PASS`** (первый TTFT `459.34 с`, всего `463.92 с`); расширение до `1M`: TTFT `361.72 с` (проверка 3 кодов ок; длинная генерация не проверялась); восст. `130 848` tok с диска: `0.603 с` TTFT | Бюджет `25G` + внешн. NVMe (`PLE` и persistent KV на диске) | Сообщество ([`#1`](https://github.com/yushkevichv/qwen4-mac-tuning/issues/1), `@ovudod74` / `@oleg7412`, `2026-12-15`, `N=1`, [отчёт](benchmarks/community/Qwen4-M6-32GB/REPORT.ru.md)): отдельный прогон от `SG` ниже; полный tool-тест выше `512K` не запускался |
 | Apple Mac mini M6 (12 GPU) + внешн. NVMe `2 ТБ` (`OWC Express 1M2 40G`) | `32 ГБ` Unified | `Splash 1.8.1`, профиль `SG` (`26G` RAM / `14G` disk KV / лимит записи `96G`, `NVFP4` KV, `--language-only`, `--persistent-cache`) | `Qwen4-35B-A3B UD-IQ4_XS` + `DFlash2` | **Непрерывный рост:** `225 → 1 037 801` tok (`28` добавлений, text-only) | Медиана decode по 3 пробам (`N=1` каждая): **`61.8`** (`256K`), **`66.7`** (`512K`), **`62.4`** (`768K`), **`52.5 tok/s`** (`992K`); `+16K` TTFT `14.20 / 17.35 / 21.18 / 23.96 с`; prefix cache `28/28`, маркеры `27/28` (`12/12` проб) | Пик `26.24 GiB` group fp (`Swap 0`, `Normal`); запись `21.22 MiB` внут. SSD / `11.85 GiB` внешн. NVMe | Сообщество ([`#1`](https://github.com/yushkevichv/qwen4-mac-tuning/issues/1), `@ovudod74` / `@oleg7412`, `2026-12-15`, `N=1`, [отчёт](benchmarks/community/Qwen4-M6-32GB/REPORT.ru.md)): активное чтение KV с диска `0` (`≤512K`), `6.50 GiB` (`768K`), `14.26 GiB` (`992K` `+16K`), `4.81 GiB` на `+1K` возле `1M`; ориентир автора — `256–512K` (`768K` выборочно) |
-| Apple M1 Max | `32 ГБ` Unified | `mlx serve` (`8-bit` контекст / KV) | `Qwen 4` (`oQ4e`) | — | **`40 tok/s`** | `32 ГБ` Unified | Отчёт сообщества (`@SpiritGym.`, `2026-12-16`, цифры автора комментария) |
+| Apple M1 Max | `32 ГБ` Unified | `mlx serve` (`8-bit` контекст / KV) | `Qwen 4` (`oQ4e`) | `128K` | **`40 tok/s`** | `32 ГБ` Unified | Отчёт сообщества (`@SpiritGym.`, `2026-12-16`, цифры автора комментария) |
+| NVIDIA RTX 5070 Ti (десктоп) / RTX 4080 (ноутбук) | `16 ГБ` / `12 ГБ` VRAM | Десктоп и ноут (движок не указан) | `Qwen 4` (4-бит) | `256K–512K` | `5070 Ti`: **`300–370 tok/s`** длинный / `~280` короткий / `15–16K tok/s` prefill (`80–120K` за `~5–7 с`); ноут `4080 12 ГБ`: **`~200 tok/s`** длинный / `150` короткий | `16 ГБ` / `12 ГБ` VRAM | Отчёт сообщества (`@OneLessReasonToSmile`, `2026-12-17`, цифры автора комментария) |
 | *Ваша связка* | *...* | *...* | *...* | *...* | *...* | *...* | *Из комментариев* |
 
 ---
@@ -172,9 +205,9 @@
 ├── README.ru.md                   # Русская шпаргалка, матрица Mac, выводы по кэшу и чек-лист
 ├── LOCAL_AI_QUICKSTART.md         # Evergreen 3-layer local AI guide (English)
 ├── LOCAL_AI_QUICKSTART.ru.md      # Вечнозелёный старт «Локальный ИИ с нуля без каши» (RU)
-├── run_recipes.sh                 # Исполняемый скрипт запуска (uzu / splash / omlx / llama / ollama)
-├── run_recipes.txt                # 5 verified launch commands (English)
-├── run_recipes.ru.txt             # 5 проверенных команд запуска с плейсхолдерами путей (RU)
+├── run_recipes.sh                 # Исполняемый скрипт запуска (uzu / splash / splash-oq3h / splash-creejee / omlx / llama / ollama)
+├── run_recipes.txt                # Verified launch commands (English, v1.13)
+├── run_recipes.ru.txt             # Проверенные команды запуска с плейсхолдерами путей (RU, v1.13)
 ├── text_repair_recipe.txt         # Strict v2 second-pass repair prompt + diff example (English)
 ├── text_repair_recipe.ru.txt      # Строгий v2-промпт 2-го прохода для русского + diff-пример (RU)
 ├── benchmarks/
@@ -189,6 +222,14 @@
 
 ## Журнал изменений (Changelog)
 
+- **`2026-12-20` — v1.13 (`Splash 1.9.0`, нативный 3-bit `oQ3h`, `oMLX 0.8.6rc2`, `Exp 07` дистилляты, `AtomicChat v6` и `CreeJee Swift Multilingual-Fix` v2.0):**
+  - Добавлены датированные результаты `Exp 08` (`2026-12-14`) и `Exp 09` (`2026-12-20`) без перезаписи баз `2026-12-08` / `2026-12-10`:
+    - **`Splash 1.9.0` Stock (`UD-Q4_K_M`, `N=3`):** `120K` cold prefill ускорился на `-16.8%` к `1.8.1` (`71.63 с → 59.57 с`), проза `112.3–118.6 tok/s` (`25.0 GiB` fp, `bf16` `24.0 GiB`), чистый Go-код **`156.2 tok/s`** (`N=3`, `bf16`), `PLAN.md` `20/20` за `184.7 с`.
+    - **`Splash 1.9.0` + `Jundot/Qwen4-35B-A3B-oQ3h-mtp` (`N=3`):** **`117.8–133.8 tok/s`** (`121.2 tok/s` на `120K`, `2.18×` быстрее `oMLX 0.8.6rc2`) всего в **`20.0 GiB` `phys_footprint`**; софт-проба лимита `--max-memory 18G --max-context 70K` под `24 ГБ Mac` (снята на стенде `48 GiB`, `N=2`) держит **`101.5–106.7 tok/s`** в **`17.0–18.0 GiB`** fp за счёт стриминга `19%` экспертов с SSD.
+    - **`oMLX 0.8.6rc2` + `oQ3h` (`Exp 08`):** `55.5–84.5 tok/s` (`20–25 GiB` fp), `6/7` Dirty SQL, `20/20` `PLAN.md`, **`4/6` Harbor `core6`** (`single_run N=1`).
+    - **Дистилляты (`Exp 07` + `Exp 08` + `Exp 09`, единый `llama.cpp b13171`):** добавлена сводка `Stock high/low` (`4/6` Harbor, `30/30` `PLAN.md` на `low`), `Fable-5` (`2/6`), `ukisai/Swift` (`2/6`, `7/7` SQL), `TableFree`, `AtomicChat v6 ± Repair LoRA` (`3/6`) и **`CreeJee/Swift-Qwen4-35B-A3B-UD-Multilingual-Fix-GGUF` (`2026-12-20` v2.0)** (`0/5` RU-флагов, `0` CJK / `0` гибридов, `4/6` Harbor, `123.4–128.0 tok/s` в `Splash 1.9.0`).
+  - Обновлены рецепты `run_recipes.sh`, `run_recipes.ru.txt`, `run_recipes.txt` и полные таблицы `benchmarks/summary_tables.ru.md` / `summary_tables.md`.
+  - Уточнены строки сообщества: `@SpiritGym.` (`128K` для `40 tok/s` на `M1 Max 32 ГБ`), `@nikaberidze6129` (подтверждён `64K` для `64.1 tok/s` на `macOS 27.3`), добавлен замер `@OneLessReasonToSmile` (`RTX 5070 Ti` / ноутбучная `RTX 4080 12 ГБ`).
 - **`2026-12-16` — v1.12 (отчёт сообщества по M1 Max и обновление M3 Pro на `macOS 27.3`):**
   - Обновлена строка `@nikaberidze6129` (`M3 Pro 36 ГБ`): после обновления модели и macOS до `27.3` средняя скорость генерации выросла с `50.1` до `64.1 tok/s` (`+28%`, по данным автора комментария).
   - Добавлен замер `@SpiritGym.`: `Apple M1 Max 32 ГБ`, `mlx serve` (`8-bit` контекст/KV), `Qwen 4 (oQ4e)` — `40 tok/s`.
