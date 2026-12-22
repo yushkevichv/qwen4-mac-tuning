@@ -257,7 +257,16 @@
 
 ---
 
-## 12. Дистилляты, `AtomicChat v6` и `CreeJee Multilingual-Fix` (`Exp 07 / 08 / 09`, единый `llama.cpp b13171`, `single_run N=1`)
+## 12. Дистилляты, `AtomicChat v6`, `CreeJee Multilingual-Fix` и допроверки `Exp 11` (единый `llama.cpp b13171`, `single_run N=1`)
+
+> **Что именно проверяет каждый тест в таблице ниже:**
+> - `intervals` — алгоритмическая задача на Go с одного промпта (интервалы, `go test -race`).
+> - `Go Proxy 1-shot` — написать HTTP reverse-proxy на Go (rate limit, circuit breaker, graceful shutdown) с нуля без агента и пройти `10` скрытых тестов с `-race`.
+> - `pi` 3 задачи (`high`) — 3 реальных правки в готовых проектах на Go и Laravel (`go/filter`, `go/research-fix`, `laravel/retry`) через CLI-агента `pi`.
+> - `Dirty SQL (7Q)` — 7 аналитических вопросов по SQLite-базе заказов с «грязными» данными (суммы в центах, дубли вебхуков, курсы валют, удалённые заказы, тестовые аккаунты, отклонённые возвраты).
+> - `PLAN.md (Proxy / Cancel)` — две многошаговые задачи на Go (`proxy_with_plan` и `cancel_refund_with_plan`, по `10` скрытых тестов в каждой) с готовым инженерным планом.
+> - `Harbor core6` — 6 практических Docker-задач из бенчмарка Terminal-Bench 2.1 (`fix-git`, `git-leak-recovery`, `sqlite-db-truncate`, `polyglot-c-py`, `cobol-modernization`, `cancel-async-tasks`, лимит `450 с` на задачу).
+> - `RU (5 пр.)` — 5 технических объяснений на русском с фиксированным `seed=42` (автоматический подсчёт CJK-иероглифов и кириллико-латинских гибридов).
 
 ### 12.1. Сводная матрица весов на `llama.cpp b13171` (`-c 131072 -ctk q8_0 -ctv q8_0 -lzm auto --spec-type draft-mtp --spec-draft-n-max 2`)
 

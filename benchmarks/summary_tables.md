@@ -257,7 +257,16 @@
 
 ---
 
-## 12. Community Distills, `AtomicChat v6` & `CreeJee Multilingual-Fix` (`Exp 07 / 08 / 09`, Unified `llama.cpp b13171`, `single_run N=1`)
+## 12. Community Distills, `AtomicChat v6`, `CreeJee Multilingual-Fix` & `Exp 11` Follow-Ups (Unified `llama.cpp b13171`, `single_run N=1`)
+
+> **What each benchmark column below tests:**
+> - `intervals` — single-prompt Go interval-merging task verified with `go test -race`.
+> - `Go Proxy 1-shot` — write a Go HTTP reverse proxy (per-IP rate limit, circuit breaker, graceful shutdown) from scratch in a single prompt against `10` hidden `-race` tests.
+> - `pi` 3 tasks (`high`) — 3 real multi-file bug fixes in Go & Laravel repos (`go/filter`, `go/research-fix`, `laravel/retry`) via the `pi` CLI coding agent.
+> - `Dirty SQL (7Q)` — 7 analytical queries on a messy SQLite orders database (integer cents, duplicate webhooks, daily FX rates, soft-deleted orders, QA test accounts, rejected refunds).
+> - `PLAN.md (Proxy / Cancel)` — 2 multi-step Go coding tasks (`proxy_with_plan` and `cancel_refund_with_plan`, `10` hidden tests each) given a detailed `PLAN.md`.
+> - `Harbor core6` — 6 Docker tasks from Terminal-Bench 2.1 (`fix-git`, `git-leak-recovery`, `sqlite-db-truncate`, `polyglot-c-py`, `cobol-modernization`, `cancel-async-tasks`, `450 s` agent timeout per task).
+> - `RU (5 cases)` — 5 Russian technical explanations (`seed=42`), automatically counting CJK character leaks and Cyrillic-Latin hybrid words.
 
 ### 12.1. Model Matrix on `llama.cpp b13171` (`-c 131072 -ctk q8_0 -ctv q8_0 -lzm auto --spec-type draft-mtp --spec-draft-n-max 2`)
 
