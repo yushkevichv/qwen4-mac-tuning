@@ -4,7 +4,7 @@ VERIFIED LAUNCH COMMANDS FOR QWEN 4 (35B-A3B) ON MAC (APPLE SILICON)
 Russian version: run_recipes.ru.txt
 Executable script: run_recipes.sh
 
-Verified: 2026-12-20 (v1.13; updated from 2026-12-10)
+Verified: 2026-12-22 (v1.14; updated from 2026-12-20)
 Test bench: Apple MacBook Pro M5 Pro, 48 GiB RAM, macOS 27.0.1, 28 GiB inference memory budget (+ 18G probe for 24 GiB Macs).
 
 IMPORTANT NOTES BEFORE LAUNCHING:
@@ -49,7 +49,22 @@ Command (24 GiB Mac, 17.0-18.0 GiB fp up to 64K):
 splash serve --model Jundot/Qwen4-35B-A3B-oQ3h-mtp --model-dir <path/to/oq3h> --draft-model <path/to/incoai--Qwen4-35B-A3B-DFlash2> --language-only --host 127.0.0.1 --port 18437 --max-memory 18G --max-context 70K --max-cache-disk 8G --max-concurrent-requests 1 --kv-format int8 --state-format fp32 --verify-rows all --no-webui --request-timeout 300
 
 -------------------------------------------------------------------------------
-3. Splash 1.9.0 — CreeJee/Swift-Qwen4-35B-A3B-UD-Multilingual-Fix-GGUF (2026-12-20 v2.0)
+3. Splash 1.9.0 — ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS (3.25 bpw + DFlash2)
+-------------------------------------------------------------------------------
+Fastest and lightest verified stack for coding agents + plans on 24 GiB Macs (2026-12-22):
+- 173.5 tok/s at 2K and 150.5 tok/s at 64K (3.8-4.0 tok/cycle with Inco DFlash2) in just
+  18.0 GiB phys_footprint at 160K context (10.7 GiB IQ4_NL PLE streams from SSD with 199 MiB
+  cache; 12.57 GiB routed experts in RAM).
+- Scored 4/6 Harbor core6, 7/7 Dirty SQL, 3/3 pi (107.9 s), 10/10 cancel_refund & 9/10 proxy
+  with PLAN.md.
+- Caveats: dirty Russian prose (5/5 flagged, 6 CJK) and 0/10 raw 1-shot Go Proxy across all
+  efforts. Pair shard 00001 (14.47 GiB) with symlinked Unsloth IQ4_NL PLE shard 00002.
+
+Command:
+splash serve --model ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS --model-dir <path/to/ista_iq3_xxs> --draft-model <path/to/incoai--Qwen4-35B-A3B-DFlash2> --language-only --host 127.0.0.1 --port 18437 --max-memory 28G --max-context 160K --max-cache-disk 8G --max-concurrent-requests 1 --kv-format int8 --state-format fp32 --verify-rows all --no-webui --request-timeout 300
+
+-------------------------------------------------------------------------------
+4. Splash 1.9.0 — CreeJee/Swift-Qwen4-35B-A3B-UD-Multilingual-Fix-GGUF (2026-12-20 v2.0)
 -------------------------------------------------------------------------------
 First tested build with 0 CJK and 0 Cyrillic-Latin hybrids in Russian prose
 (0/5 flagged on llama.cpp; 0 CJK / 0 hybrids on Splash 1.9.0 at 123.4 tok/s on 2K and
@@ -61,7 +76,7 @@ Command:
 splash serve --model CreeJee/Swift-Qwen4-35B-A3B-UD-Multilingual-Fix-GGUF:UD-Q4_K_M --model-dir <path/to/creejee_ud_q4_k_m> --draft-model <path/to/incoai--Qwen4-35B-A3B-DFlash2> --language-only --host 127.0.0.1 --port 18437 --max-memory 28G --max-context 160K --max-cache-disk 8G --max-concurrent-requests 1 --kv-format int8 --state-format fp32 --verify-rows all --no-webui --request-timeout 300
 
 -------------------------------------------------------------------------------
-4. trymirai/uzu 0.7.13 (Mirai-M 4-bit 0.21.0 weights, weights license: Apache-2.0)
+5. trymirai/uzu 0.7.13 (Mirai-M 4-bit 0.21.0 weights, weights license: Apache-2.0)
 -------------------------------------------------------------------------------
 Fastest cold prefill and sustained prose in our tests (112.9-127.9 tok/s in 2026-12-10 N=3,
 130-138 tok/s in 2026-12-08 N=5, 21-23 GiB phys_footprint, 5/6 Harbor). Uses its own
@@ -76,7 +91,7 @@ Command:
 mirai-aarch64-apple-darwin server --model <path/to/uzu-0.21.0> --host 127.0.0.1 --port 18437 --prefix-cache --verbose-file-log
 
 -------------------------------------------------------------------------------
-5. oMLX 0.8.6rc2 / 0.8.7+ (oQ3h Trellis v2 or oQ4e-mtp + DFlash2)
+6. oMLX 0.8.6rc2 / 0.8.7+ (oQ3h Trellis v2 or oQ4e-mtp + DFlash2)
 -------------------------------------------------------------------------------
 Benchmarked on oMLX 0.8.6rc2 (same CLI flags apply on 0.8.7+):
 - Jundot/Qwen4-35B-A3B-oQ3h-mtp + Inco DFlash2 (2026-12-14 N=3): 84.5 -> 55.5 tok/s
@@ -91,7 +106,7 @@ Command:
 omlx serve --headless --memory-guard-gb 28 --port 18437
 
 -------------------------------------------------------------------------------
-6. llama.cpp b13171 (UD-Q4_K_M / CreeJee MFix, draft=2, PLE on-demand mmap)
+7. llama.cpp b13171 (UD-Q4_K_M / CreeJee MFix / ISTA IQ3_XXS, draft=2, PLE on-demand mmap)
 -------------------------------------------------------------------------------
 In llama.cpp (b13056 / b13171), `-lzm auto` is enabled by default and reads needed rows
 of PLE tensors from disk via mmap. Best starting speculation depth: `--spec-draft-n-max 2`.
@@ -105,7 +120,7 @@ Variant for 120K context (8-bit KV cache, used in Exp 07-09):
 llama-server -m <path/to/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf> --host 127.0.0.1 --port 18437 -c 131072 -np 1 -ngl 99 --flash-attn on -ctk q8_0 -ctv q8_0 -lzm auto --no-webui --no-reasoning-preserve --spec-type draft-mtp --spec-draft-n-max 2
 
 -------------------------------------------------------------------------------
-7. Ollama 0.40.21 (quick start with a 40K context ceiling)
+8. Ollama 0.40.21 (quick start with a 40K context ceiling)
 -------------------------------------------------------------------------------
 Verified memory-capped starting config: 32K context fit inside 28 GiB phys_footprint,
 while 64K pushed the process to 29-30 GiB. Watch system phys_footprint of the

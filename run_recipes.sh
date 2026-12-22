@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Verified launch recipes for Qwen4-35B-A3B on Apple Silicon (v1.13, updated 2026-12-20).
+# Verified launch recipes for Qwen4-35B-A3B on Apple Silicon (v1.14, updated 2026-12-22).
 # Run ONE engine at a time (default bind: 127.0.0.1:18437).
 #
 # Usage:
 #   ./run_recipes.sh splash
 #   SPLASH_MODEL_DIR="<path/to/oq3h>" SPLASH_DRAFT_MODEL="<path/to/DFlash2>" ./run_recipes.sh splash-oq3h
 #   SPLASH_MAX_MEMORY=18G SPLASH_MAX_CONTEXT=70K SPLASH_MODEL_DIR="<path/to/oq3h>" ./run_recipes.sh splash-oq3h
+#   SPLASH_MODEL_DIR="<path/to/ista_iq3_xxs>" SPLASH_DRAFT_MODEL="<path/to/DFlash2>" ./run_recipes.sh splash-ista
 #   SPLASH_MODEL_DIR="<path/to/creejee_ud_q4_k_m>" ./run_recipes.sh splash-creejee
 #   UZU_MODEL_DIR="<path/to/uzu-0.21.0>" ./run_recipes.sh uzu
 #   ./run_recipes.sh omlx
@@ -31,13 +32,14 @@ PORT="${PORT:-18437}"
 
 usage() {
   cat <<'EOF'
-Usage: ./run_recipes.sh <splash|splash-oq3h|splash-creejee|uzu|omlx|llama|ollama>
+Usage: ./run_recipes.sh <splash|splash-oq3h|splash-ista|splash-creejee|uzu|omlx|llama|ollama>
 
 Examples:
   ./run_recipes.sh splash
   SPLASH_STATE_FORMAT=bf16 ./run_recipes.sh splash
   SPLASH_MODEL_DIR="<path/to/oq3h>" SPLASH_DRAFT_MODEL="<path/to/DFlash2>" ./run_recipes.sh splash-oq3h
   SPLASH_MAX_MEMORY=18G SPLASH_MAX_CONTEXT=70K SPLASH_MODEL_DIR="<path/to/oq3h>" ./run_recipes.sh splash-oq3h
+  SPLASH_MODEL_DIR="<path/to/ista_iq3_xxs>" SPLASH_DRAFT_MODEL="<path/to/DFlash2>" ./run_recipes.sh splash-ista
   SPLASH_MODEL_DIR="<path/to/creejee_ud_q4_k_m>" ./run_recipes.sh splash-creejee
   UZU_MODEL_DIR="<path/to/uzu-0.21.0>" ./run_recipes.sh uzu
   ./run_recipes.sh omlx
@@ -127,6 +129,12 @@ case "$ENGINE" in
     # For local SPLASH_MODEL_DIR, cache tokenizer-compat once:
     #   hf download Qwen/Qwen4-35B-A3B --revision c93e56b88723044caa5fb44d752795e41f7a0cc8 --include "tokenizer-compat/*"
     run_splash "${SPLASH_MODEL:-Jundot/Qwen4-35B-A3B-oQ3h-mtp}" "28G" "160K" "0"
+    ;;
+
+  splash-ista)
+    # Splash 1.9.0 + ISTA-DASLab GSQ-RCO-IQ3_XXS (3.25 bpw, 14.47 GiB shard 1 + symlinked Unsloth IQ4_NL PLE shard 2):
+    # 173.5 tok/s (2K) / 150.5 tok/s (64K) in 18.0 GiB phys_footprint at 160K ctx (4/6 Harbor, 7/7 SQL; dirty RU / 0/10 1-shot).
+    run_splash "${SPLASH_MODEL:-ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF:IQ3_XXS}" "28G" "160K" "0"
     ;;
 
   splash-creejee)

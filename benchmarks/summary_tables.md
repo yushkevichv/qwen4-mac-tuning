@@ -270,19 +270,23 @@
 | **AtomicChat v6** (no LoRA, `Exp 08`) | `61.4` / — | FAIL / FAIL | `0/10` / `0/10` | `3/3` (`168.5 s`) | `6/7` (`454.4 s`) | — | — | — |
 | **AtomicChat v6 + Repair LoRA** (`Exp 08`) | `48.4` / `47.7 tok/s` | FAIL / FAIL | `0/10` (`28K` loop) / `0/10` | `3/3` (`141.3 s`) | `6/7` (`399.9 s`) | `hi`: `10/10` (`lo`: `0/10`) / `lo`: `10/10` | `2/5` (`0` CJK, `2` hybrids) | *not verified* |
 | **CreeJee Swift MFix** (`2026-12-20` v2.0, `Exp 09`) | `66.5` / `64.2 tok/s` (`N=1`) | FAIL `3,432`t / FAIL `1,910`t | `0/10` (build fail) / `6/10` (race-clean) | `3/3` (`79.7 s`) | `5/7` (`328.2 s`) | `10/10` (`358.3 s`) / `10/10` (`93.2 s`) | **`0/5` (`0` CJK, `0` hybrids)** | **YES (`1.9.0`: `123.4`/`128.0 tok/s`, `0` CJK/`0` hyb.)** |
+| **ukisai/Swift `xhigh`** (`Q4_K_M`, `Exp 11` `12-22`) | `64.0 tok/s` | `xhigh`: **PASS `12,634`t** (`198.0 s`) | `xhigh`: **`10/10`** (`21,790`t, `340.7 s`) · UkisAI `t=1.0`: **`0/10`** (build fail) | — | — | — | — | **YES** (`1.8.0`) |
+| **ISTA GSQ-RCO-IQ3_XXS** (`3.25 bpw`, `Exp 11` `12-22`)\*\* | **`69.9` / `70.5 tok/s`** (`17.3–18.4 GiB` RSS) | `hi`/`xh`: FAIL (`16K`) / `lo`: **PASS `10,723`t** (`182.9 s`) | **`0/10`** (`hi` `28K` / `lo` build fail / `xh` `28K`) | **`3/3`** (`107.9 s`) | **`7/7`** (`339.7 s`, all 6 traps) | `lo`: `9/10` (RACE `Test10`, `213.5 s`) / **`10/10`** (`101.1 s`) | **`5/5` (`6` CJK, `0` hybrids)** | **YES (`1.9.0`: `173.5`/`150.5 tok/s`, `18.0 GiB` fp)** |
 
 ### 12.2. `Harbor / Terminal-Bench 2.1` (`core6`, `pi`, `single_run N=1`, `450 s` timeout)
 
-| `core6` Task | Stock `hi` (`llama.cpp`) | Stock `lo` (`llama.cpp`) | ukisai/Swift (`llama.cpp`) | Fable-5 (`llama.cpp`) | AtomicChat v6+LoRA (`llama.cpp`) | CreeJee MFix (`llama.cpp`) | `oQ3h` (`oMLX 0.8.6rc2`) |
-|---|---|---|---|---|---|---|---|
-| `fix-git` | **PASS** `32.9 s` | **PASS** `23.7 s` | **PASS** `17.9 s` | **PASS** `20.6 s` | **PASS** `35.4 s` | **PASS** `30.3 s` | **PASS** `34.2 s` |
-| `git-leak-recovery` | **PASS** `55.1 s` | **PASS** `18.0 s` | **PASS** `28.7 s` | **PASS** `14.9 s` | **PASS*** (`450.0 s` timeout) | **PASS** `24.4 s` | **PASS** `68.0 s` |
-| `sqlite-db-truncate` | **PASS** `279.8 s` | **PASS** `164.1 s` | FAIL (`16K` `<think>`) | FAIL (`0/10` rows) | FAIL (`23K`-char `<think>`) | FAIL (`31,451`-char `<think>`) | FAIL (`35,238`-char `<think>`) |
-| `polyglot-c-py` | **PASS** `125.9 s` | **PASS** `332.6 s` | FAIL (`n=169` loop) | FAIL (`450.0 s`) | **PASS** `245.2 s` | **PASS*** (`450.0 s` timeout) | **PASS** `111.9 s` |
-| `cobol-modernization` | FAIL (`450.0 s`) | FAIL (`450.1 s`) | FAIL (`450.0 s`) | FAIL (`450.0 s`, `191` steps) | FAIL (`450.1 s`) | FAIL (`450.0 s`) | FAIL (`450.0 s`) |
-| `cancel-async-tasks` | FAIL (`5/6`) | FAIL (`5/6`, `450 s`) | FAIL (`5/6`) | FAIL (`5/6`) | FAIL (`1/6`) | **PASS** (`6/6`, `142.4 s`) | **PASS*** (`6/6`, `450.0 s` timeout) |
-| **TOTAL (`core6`)** | **4/6** (`1,094.5 s`) | **4/6** (`1,438.6 s`) | **2/6** (`1,193.1 s`) | **2/6** (`995.2 s`) | **3/6** (`1,829.8 s`) | **4/6** (`1,329.8 s`) | **4/6** (`1,509.4 s`) |
+| `core6` Task | Stock `hi` (`llama.cpp`) | Stock `lo` (`llama.cpp`) | ukisai/Swift `hi` (`llama.cpp`) | **ukisai/Swift `xhigh` (`Exp 11`)** | Fable-5 (`llama.cpp`) | AtomicChat v6+LoRA (`llama.cpp`) | CreeJee MFix (`llama.cpp`) | `oQ3h` (`oMLX 0.8.6rc2`) | **`ISTA IQ3_XXS` (`Exp 11`)** |
+|---|---|---|---|---|---|---|---|---|---|
+| `fix-git` | **PASS** `32.9 s` | **PASS** `23.7 s` | **PASS** `17.9 s` | **PASS** `63.0 s` (`3.5K`t) | **PASS** `20.6 s` | **PASS** `35.4 s` | **PASS** `30.3 s` | **PASS** `34.2 s` | **PASS** `54.6 s` (`3.5K`t) |
+| `git-leak-recovery` | **PASS** `55.1 s` | **PASS** `18.0 s` | **PASS** `28.7 s` | **PASS** `236.1 s` (`12.5K`t) | **PASS** `14.9 s` | **PASS*** (`450.0 s` timeout) | **PASS** `24.4 s` | **PASS** `68.0 s` | **PASS** `140.6 s` (`8.8K`t) |
+| `sqlite-db-truncate` | **PASS** `279.8 s` | **PASS** `164.1 s` | FAIL (`16K` `<think>`) | FAIL (`16K` `<think>`, `35.2K`ch) | FAIL (`0/10` rows) | FAIL (`23K`-char `<think>`) | FAIL (`31,451`-char `<think>`) | FAIL (`35,238`-char `<think>`) | FAIL (`40,982`-char `<think>`) |
+| `polyglot-c-py` | **PASS** `125.9 s` | **PASS** `332.6 s` | FAIL (`n=169` loop) | **PASS*** (`450.0 s`, `23.4K`t) | FAIL (`450.0 s`) | **PASS** `245.2 s` | **PASS*** (`450.0 s` timeout) | **PASS** `111.9 s` | **PASS*** (`450.0 s`, `22.4K`t) |
+| `cobol-modernization` | FAIL (`450.0 s`) | FAIL (`450.1 s`) | FAIL (`450.0 s`) | FAIL (`450.0 s`, `25.8K`t) | FAIL (`450.0 s`, `191` steps) | FAIL (`450.1 s`) | FAIL (`450.0 s`) | FAIL (`450.0 s`) | FAIL (`450.0 s`, `27.6K`t) |
+| `cancel-async-tasks` | FAIL (`5/6`) | FAIL (`5/6`, `450 s`) | FAIL (`5/6`) | FAIL (`0/6`, `450.0 s`) | FAIL (`5/6`) | FAIL (`1/6`) | **PASS** (`6/6`, `142.4 s`) | **PASS*** (`6/6`, `450.0 s` timeout) | **PASS** (`206.2 s`, `11.3K`t) |
+| **TOTAL (`core6`)** | **4/6** (`1,094.5 s`, `62.4K`t) | **4/6** (`1,438.6 s`) | **2/6** (`1,193.1 s`, `72.9K`t) | **3/6** (`1,904.8 s`, `100.3K`t) | **2/6** (`995.2 s`) | **3/6** (`1,829.8 s`) | **4/6** (`1,329.8 s`) | **4/6** (`1,509.4 s`) | **4/6** (`1,538.7 s`, `90.4K`t) |
 
-*\* `PASS*`: on `AgentTimeoutError` at `450 s`, Harbor grades the container state; for `CreeJee`, working `/app/polyglot/main.py.c` was already written on step 2 while steps 7–9 tried to remove cosmetic `gcc` warnings.*
+*\* `PASS*`: on `AgentTimeoutError` at `450 s`, Harbor grades the container state; for `CreeJee`, working `/app/polyglot/main.py.c` was already written on step 2 while steps 7–9 tried to remove cosmetic `gcc` warnings; `Swift xhigh` and `ISTA IQ3_XXS` also wrote passing `polyglot-c-py` artifacts before hitting the `450 s` timer.*
+
+*\*\* `ISTA GSQ-RCO-IQ3_XXS` (`14.47 GiB` shard 1) was paired with cached Unsloth `IQ4_NL PLE` (`10.73 GiB` shard 2, `sha256 419b9385...`) for apples-to-apples local memory parity with all EP08 builds (ISTA's card used the `41 GB` `BF16` n-gram table). On `Splash 1.9.0` (`--max-memory 28G --max-context 160K --kv-format int8 --state-format fp32 --verify-rows all` + Inco `DFlash2`): `2K` `TTFT 0.63 s` / **`173.5 tok/s`** (`3.8 tok/cycle`), `64K` `TTFT 23.11 s` / **`150.5 tok/s`** (`4.0 tok/cycle`), peak **`18.0 GiB` `phys_footprint`** (`10.7 GiB` PLE streamed from SSD with `199 MiB` row cache; `12.57 GiB` routed experts resident in RAM).*
 
 

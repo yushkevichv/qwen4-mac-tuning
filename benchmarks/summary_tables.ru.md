@@ -270,19 +270,23 @@
 | **AtomicChat v6** (no LoRA, `Exp 08`) | `61.4` / — | FAIL / FAIL | `0/10` / `0/10` | `3/3` (`168.5 с`) | `6/7` (`454.4 с`) | — | — | — |
 | **AtomicChat v6 + Repair LoRA** (`Exp 08`) | `48.4` / `47.7 tok/s` | FAIL / FAIL | `0/10` (`28K` loop) / `0/10` | `3/3` (`141.3 с`) | `6/7` (`399.9 с`) | `hi`: `10/10` (`lo`: `0/10`) / `lo`: `10/10` | `2/5` (`0` CJK, `2` гибрида) | *not verified* |
 | **CreeJee Swift MFix** (`2026-12-20` v2.0, `Exp 09`) | `66.5` / `64.2 tok/s` (`N=1`) | FAIL `3 432`t / FAIL `1 910`t | `0/10` (build fail) / `6/10` (race-clean) | `3/3` (`79.7 с`) | `5/7` (`328.2 с`) | `10/10` (`358.3 с`) / `10/10` (`93.2 с`) | **`0/5` (`0` CJK, `0` гибридов)** | **YES (`1.9.0`: `123.4`/`128.0 tok/s`, `0` CJK/`0` гибр.)** |
+| **ukisai/Swift `xhigh`** (`Q4_K_M`, `Exp 11` `12-22`) | `64.0 tok/s` | `xhigh`: **PASS `12 634`t** (`198.0 с`) | `xhigh`: **`10/10`** (`21 790`t, `340.7 с`) · UkisAI `t=1.0`: **`0/10`** (build fail) | — | — | — | — | **YES** (`1.8.0`) |
+| **ISTA GSQ-RCO-IQ3_XXS** (`3.25 bpw`, `Exp 11` `12-22`)\*\* | **`69.9` / `70.5 tok/s`** (`17.3–18.4 GiB` RSS) | `hi`/`xh`: FAIL (`16K`) / `lo`: **PASS `10 723`t** (`182.9 с`) | **`0/10`** (`hi` `28K` / `lo` build fail / `xh` `28K`) | **`3/3`** (`107.9 с`) | **`7/7`** (`339.7 с`, все 6 ловушек) | `lo`: `9/10` (RACE `Test10`, `213.5 с`) / **`10/10`** (`101.1 с`) | **`5/5` (`6` CJK, `0` гибридов)** | **YES (`1.9.0`: `173.5`/`150.5 tok/s`, `18.0 GiB` fp)** |
 
 ### 12.2. `Harbor / Terminal-Bench 2.1` (`core6`, `pi`, `single_run N=1`, `450 с` таймаут)
 
-| Задача `core6` | Stock `hi` (`llama.cpp`) | Stock `lo` (`llama.cpp`) | ukisai/Swift (`llama.cpp`) | Fable-5 (`llama.cpp`) | AtomicChat v6+LoRA (`llama.cpp`) | CreeJee MFix (`llama.cpp`) | `oQ3h` (`oMLX 0.8.6rc2`) |
-|---|---|---|---|---|---|---|---|
-| `fix-git` | **PASS** `32.9 с` | **PASS** `23.7 с` | **PASS** `17.9 с` | **PASS** `20.6 с` | **PASS** `35.4 с` | **PASS** `30.3 с` | **PASS** `34.2 с` |
-| `git-leak-recovery` | **PASS** `55.1 с` | **PASS** `18.0 с` | **PASS** `28.7 с` | **PASS** `14.9 с` | **PASS*** (`450.0 с` timeout) | **PASS** `24.4 с` | **PASS** `68.0 с` |
-| `sqlite-db-truncate` | **PASS** `279.8 с` | **PASS** `164.1 с` | FAIL (`16K` `<think>`) | FAIL (`0/10` строк) | FAIL (`23K`-char `<think>`) | FAIL (`31 451`-char `<think>`) | FAIL (`35 238`-char `<think>`) |
-| `polyglot-c-py` | **PASS** `125.9 с` | **PASS** `332.6 с` | FAIL (`n=169` loop) | FAIL (`450.0 с`) | **PASS** `245.2 с` | **PASS*** (`450.0 с` timeout) | **PASS** `111.9 с` |
-| `cobol-modernization` | FAIL (`450.0 с`) | FAIL (`450.1 с`) | FAIL (`450.0 с`) | FAIL (`450.0 с`, `191` steps) | FAIL (`450.1 с`) | FAIL (`450.0 с`) | FAIL (`450.0 с`) |
-| `cancel-async-tasks` | FAIL (`5/6`) | FAIL (`5/6`, `450 с`) | FAIL (`5/6`) | FAIL (`5/6`) | FAIL (`1/6`) | **PASS** (`6/6`, `142.4 с`) | **PASS*** (`6/6`, `450.0 с` timeout) |
-| **ИТОГО (`core6`)** | **4/6** (`1 094.5 с`) | **4/6** (`1 438.6 с`) | **2/6** (`1 193.1 с`) | **2/6** (`995.2 с`) | **3/6** (`1 829.8 с`) | **4/6** (`1 329.8 с`) | **4/6** (`1 509.4 с`) |
+| Задача `core6` | Stock `hi` (`llama.cpp`) | Stock `lo` (`llama.cpp`) | ukisai/Swift `hi` (`llama.cpp`) | **ukisai/Swift `xhigh` (`Exp 11`)** | Fable-5 (`llama.cpp`) | AtomicChat v6+LoRA (`llama.cpp`) | CreeJee MFix (`llama.cpp`) | `oQ3h` (`oMLX 0.8.6rc2`) | **`ISTA IQ3_XXS` (`Exp 11`)** |
+|---|---|---|---|---|---|---|---|---|---|
+| `fix-git` | **PASS** `32.9 с` | **PASS** `23.7 с` | **PASS** `17.9 с` | **PASS** `63.0 с` (`3.5K`t) | **PASS** `20.6 с` | **PASS** `35.4 с` | **PASS** `30.3 с` | **PASS** `34.2 с` | **PASS** `54.6 с` (`3.5K`t) |
+| `git-leak-recovery` | **PASS** `55.1 с` | **PASS** `18.0 с` | **PASS** `28.7 с` | **PASS** `236.1 с` (`12.5K`t) | **PASS** `14.9 с` | **PASS*** (`450.0 с` timeout) | **PASS** `24.4 с` | **PASS** `68.0 с` | **PASS** `140.6 с` (`8.8K`t) |
+| `sqlite-db-truncate` | **PASS** `279.8 с` | **PASS** `164.1 с` | FAIL (`16K` `<think>`) | FAIL (`16K` `<think>`, `35.2K` зн.) | FAIL (`0/10` строк) | FAIL (`23K`-char `<think>`) | FAIL (`31 451`-char `<think>`) | FAIL (`35 238`-char `<think>`) | FAIL (`40 982`-char `<think>`) |
+| `polyglot-c-py` | **PASS** `125.9 с` | **PASS** `332.6 с` | FAIL (`n=169` loop) | **PASS*** (`450.0 с`, `23.4K`t) | FAIL (`450.0 с`) | **PASS** `245.2 с` | **PASS*** (`450.0 с` timeout) | **PASS** `111.9 с` | **PASS*** (`450.0 с`, `22.4K`t) |
+| `cobol-modernization` | FAIL (`450.0 с`) | FAIL (`450.1 с`) | FAIL (`450.0 с`) | FAIL (`450.0 с`, `25.8K`t) | FAIL (`450.0 с`, `191` steps) | FAIL (`450.1 с`) | FAIL (`450.0 с`) | FAIL (`450.0 с`) | FAIL (`450.0 с`, `27.6K`t) |
+| `cancel-async-tasks` | FAIL (`5/6`) | FAIL (`5/6`, `450 с`) | FAIL (`5/6`) | FAIL (`0/6`, `450.0 с`) | FAIL (`5/6`) | FAIL (`1/6`) | **PASS** (`6/6`, `142.4 с`) | **PASS*** (`6/6`, `450.0 с` timeout) | **PASS** (`206.2 с`, `11.3K`t) |
+| **ИТОГО (`core6`)** | **4/6** (`1 094.5 с`, `62.4K`t) | **4/6** (`1 438.6 с`) | **2/6** (`1 193.1 с`, `72.9K`t) | **3/6** (`1 904.8 с`, `100.3K`t) | **2/6** (`995.2 с`) | **3/6** (`1 829.8 с`) | **4/6** (`1 329.8 с`) | **4/6** (`1 509.4 с`) | **4/6** (`1 538.7 с`, `90.4K`t) |
 
-*\* `PASS*`: при `AgentTimeoutError` на `450 с` Harbor оценивает состояние контейнера; у `CreeJee` рабочий `/app/polyglot/main.py.c` был создан уже на 2-м шаге, но агент до таймаута пытался убрать косметический warning `gcc`.*
+*\* `PASS*`: при `AgentTimeoutError` на `450 с` Harbor оценивает состояние контейнера; у `CreeJee` рабочий `/app/polyglot/main.py.c` был создан уже на 2-м шаге, но агент до таймаута пытался убрать косметический warning `gcc`; у `Swift xhigh` и `ISTA IQ3_XXS` рабочий файл `polyglot-c-py` также успел записаться до срабатывания таймера `450 с`.*
+
+*\*\* `ISTA GSQ-RCO-IQ3_XXS` (`14.47 GiB` шард 1) тестировалась с кэшированным шардом Unsloth `IQ4_NL PLE` (`10.73 GiB`, `sha256 419b9385...`) для равных условий по локальной памяти со всеми сборками EP08 (на карточке ISTA использовалась таблица `BF16` на `41 ГБ`). В `Splash 1.9.0` (`--max-memory 28G --max-context 160K --kv-format int8 --state-format fp32 --verify-rows all` + Inco `DFlash2`): `2K` `TTFT 0.63 с` / **`173.5 tok/s`** (`3.8 tok/cycle`), `64K` `TTFT 23.11 с` / **`150.5 tok/s`** (`4.0 tok/cycle`), пик **`18.0 GiB` `phys_footprint`** (`10.7 GiB` PLE стримится с SSD с кэшем `199 MiB`; `12.57 GiB` экспертов в RAM).*
 
 
